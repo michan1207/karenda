@@ -116,6 +116,14 @@ export function periodEndChoice(
   return { start, recorded: ends.get(start) === day };
 }
 
+/** 記録した開始日の生理が終わった日として選べる範囲。翌日から、今日・次の開始日の前日・MAX_PERIOD_DAYS - 1 日後のうち早い日まで */
+export function periodEndRange(start: DateKey, starts: DateKey[], today: DateKey): { min: DateKey; max: DateKey } | null {
+  const next = starts.filter((s) => s > start).sort()[0];
+  const min = addDays(start, 1);
+  const max = [today, addDays(start, MAX_PERIOD_DAYS - 1), ...(next ? [addDays(next, -1)] : [])].sort()[0];
+  return min <= max ? { min, max } : null;
+}
+
 /** ヘビー期の翌日から何日を「生理の終わりごろ〜直後」とみなすか */
 export const AFTER_PERIOD_DAYS = 4;
 
