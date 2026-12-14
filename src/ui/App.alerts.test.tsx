@@ -94,6 +94,7 @@ describe('alerts', () => {
     });
     await fireEvent.press(await screen.findByText('お知らせ（1）'));
     expect(screen.getByText('10月のふりかえり')).toBeTruthy();
+    expect(screen.getByText('上のお知らせのカードで「ずらした」「準備した」などを押した数です。')).toBeTruthy();
     expect(screen.getByText('準備した 1件')).toBeTruthy();
     expect(screen.getByText('段取りできた予定 1件')).toBeTruthy();
   });
@@ -101,7 +102,8 @@ describe('alerts', () => {
   it('says this month has nothing reflected yet', async () => {
     await setup();
     await fireEvent.press(await screen.findByText('お知らせ（2）'));
-    expect(screen.getByText(/今月はまだ、対応した予定はありません/)).toBeTruthy();
+    expect(screen.getByText('今月はまだ、対応した予定はありません。')).toBeTruthy();
+    expect(screen.getByText('上のお知らせのカードで「ずらした」「準備した」などを押した数です。')).toBeTruthy();
   });
 
   it('remembers what was done for an alert', async () => {
