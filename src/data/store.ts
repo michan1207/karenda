@@ -1,4 +1,4 @@
-import { AccuracyReport, buildReport, evaluatePrediction, PredictionRecord, snapshotPrediction } from '../engine/accuracy';
+import { AccuracyReport, accuracyReport, evaluatePrediction, PredictionRecord, snapshotPrediction } from '../engine/accuracy';
 import { advanceStatus, ConflictState, ConflictStatus, Resolution, statusOf } from '../engine/conflictState';
 import { isShifted, PillPeriod, predictCycle } from '../engine/cycle';
 import { DailyCheck, Symptom, SYMPTOMS } from '../engine/dailyCheck';
@@ -424,7 +424,7 @@ export type StoredState = {
   settings: ZoneSettings;
   /** PMS を生理予定日の何日前からにするかと、その根拠 */
   pms: PmsEstimate;
-  /** 予測の当たり具合（直近6回） */
+  /** 予測の当たり具合（直近6回。本当に比べた回数が足りない間は、記録した開始日で試した結果） */
   accuracy: AccuracyReport;
   /** 受診の目安カードを閉じた月（YYYY-MM） */
   consultDismissed: string | null;
@@ -491,7 +491,7 @@ export async function loadState(db: Database, now: Date = new Date()): Promise<S
     settings: pmsZoneSettings(settings, pms),
     pms,
     // 月経移動の薬のあとの生理と比べた予測は、成績に入れない（手でつけた印は、つけた時に比べる前へ戻している）
-    accuracy: buildReport((await listPredictionRecords(db)).filter(({ actualStart }) => !actualStart || !isShifted(actualStart, notes))),
+    accuracy: accuracyReport((await listPredictionRecords(db)).filter(({ actualStart }) => !actualStart || !isShifted(actualStart, notes)), starts, notes),
     consultDismissed: await getConsultDismissed(db),
     deferrals: await listDeferrals(db),
     manualEvents: await listManualEvents(db),

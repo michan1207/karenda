@@ -1,4 +1,4 @@
-import { Confidence, CyclePrediction, MAX_PLAUSIBLE, MIN_PLAUSIBLE, predictedPeriod } from './cycle';
+import { Confidence, CycleNotes, CyclePrediction, isShifted, MAX_PLAUSIBLE, MIN_PLAUSIBLE, predictCycle, predictedPeriod } from './cycle';
 import { DateKey, diffDays } from './date';
 
 /** 次の生理の予測を残したもの。実際の開始日を記録したら比べる。比べたあとは書き換えない */
@@ -39,7 +39,7 @@ export function evaluatePrediction(record: PredictionRecord, actualStart: DateKe
 /** 成績に使う直近の回数 */
 export const REPORT_CYCLES = 6;
 /** これより少ないと平均などを出さない（0日と見せない） */
-const MIN_REPORT = 3;
+export const MIN_REPORT = 3;
 
 export type AccuracyReport = {
   /** 比べた回数（直近6回まで） */
@@ -49,6 +49,8 @@ export type AccuracyReport = {
   within1DayRate: number | null;
   /** 最後に比べた回。errorDays は + なら予測より遅く、− なら早く始まった */
   latest: { predictedStart: DateKey; actualStart: DateKey; errorDays: number } | null;
+  /** 本当に比べた回数が足りないので、記録した開始日で試した結果を出している */
+  trial?: boolean;
 };
 
 export function buildReport(records: PredictionRecord[]): AccuracyReport {
@@ -69,4 +71,28 @@ export function buildReport(records: PredictionRecord[]): AccuracyReport {
     within1DayRate: errors.filter((days) => days <= 1).length / n,
     latest,
   };
+}
+
+/**
+ * 記録した開始日ごとに、その前の開始日だけで予測していたらどうだったかを試す。薬でずらした生理は比べない。
+ * shortcut: ピルの印は今の状態（飲んでいる最中か）で予測するので、昔の時点とは違うことがある。ピルの人の試算がずれると言われたら、その時点の印で予測する
+ */
+export function backtestRecords(starts: DateKey[], notes: CycleNotes = {}): PredictionRecord[] {
+  const sorted = [...new Set(starts)].sort();
+  return sorted.slice(1).flatMap((actual, i) => {
+    if (isShifted(actual, notes)) return [];
+    const prediction = predictCycle(sorted.slice(0, i + 1), notes)!;
+    const { expected, earliest, latest } = predictedPeriod(prediction, 1);
+    const record = { basedOn: prediction.lastStart, predictedStart: expected, earliest, latest, confidence: prediction.confidence, actualStart: null, absErrorDays: null };
+    const evaluated = evaluatePrediction(record, actual);
+    return evaluated ? [evaluated] : [];
+  });
+}
+
+/** 本当に比べた回数が足りない間は、記録した開始日で試した結果を出す（前回のずれは本当に比べたものだけ） */
+export function accuracyReport(records: PredictionRecord[], starts: DateKey[], notes: CycleNotes = {}): AccuracyReport {
+  const real = buildReport(records);
+  if (real.meanAbsErrorDays !== null) return real;
+  const trial = buildReport(backtestRecords(starts, notes));
+  return trial.meanAbsErrorDays === null ? real : { ...trial, latest: real.latest, trial: true };
 }

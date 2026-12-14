@@ -3,6 +3,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-
 
 import {
   AccuracyReport,
+  MIN_REPORT,
   cycleSummary,
   CycleStats,
   DateKey,
@@ -34,7 +35,7 @@ type Props = { k: Karenda; today: DateKey };
 export function SettingsScreen({ k, today }: Props) {
   const colors = useColors();
   const learned = k.titleWeights.filter((entry) => entry.weight);
-  const { n, meanAbsErrorDays: mean, within1DayRate: rate, latest } = k.accuracy;
+  const { n, meanAbsErrorDays: mean, within1DayRate: rate, latest, trial } = k.accuracy;
   const excluded = predictCycle(k.starts, k.notes)?.excluded ?? [];
   const summary = cycleSummary(k.starts, k.notes, k.ends);
   // ずらした生理は、ふだんの周期より何日長かった（短かった）か
@@ -146,7 +147,7 @@ export function SettingsScreen({ k, today }: Props) {
         {latest && <Text style={[styles.rowLabel, { color: colors.text }]}>{latestLine(latest)}</Text>}
         {mean === null || rate === null ? (
           <Text style={[styles.help, { color: colors.muted }]}>
-            まだ比べられる回数が足りません（今は{n}回）。生理開始日を記録すると、その前に出していた予測と比べます。
+            まだ比べられる回数が足りません（今は{n}回）。生理開始日を記録すると、その前に出していた予測と比べます。{MIN_REPORT}回になると出ます。
           </Text>
         ) : (
           <>
@@ -160,7 +161,11 @@ export function SettingsScreen({ k, today }: Props) {
                 {n}回中{Math.round(rate * n)}回
               </Text>
             </View>
-            <Text style={[styles.help, { color: colors.muted }]}>直近{n}回の予測と、実際の開始日を比べています。</Text>
+            <Text style={[styles.help, { color: colors.muted }]}>
+              {trial
+                ? `これまでに記録した開始日で、その時に予測していたらどうだったかを試した結果です（直近${n}回）。これから記録して、予測と比べた回数が${MIN_REPORT}回になると、そちらに切り替わります。`
+                : `直近${n}回の予測と、実際の開始日を比べています。`}
+            </Text>
           </>
         )}
         <Text style={[styles.help, { color: colors.muted }]}>予測は目安です。体調の判断は医師にご相談ください。</Text>

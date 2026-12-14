@@ -93,9 +93,16 @@ describe('settings', () => {
   });
 
   it('says there is not enough data yet instead of showing numbers', async () => {
-    await openSettings();
+    await openSettings({ starts: ['2026-08-24'] });
     expect(screen.getByText(/まだ比べられる回数が足りません（今は0回）/)).toBeTruthy();
     expect(screen.queryByText('平均のずれ')).toBeNull();
+  });
+
+  it('tries the past records when there are no real comparisons yet', async () => {
+    await openSettings();
+    expect(screen.getByText('平均のずれ')).toBeTruthy();
+    expect(screen.getByText(/その時に予測していたらどうだったかを試した結果です/)).toBeTruthy();
+    expect(screen.queryByText(/前回の予測は/)).toBeNull();
   });
 
   it('shows how far off the last predictions were, and how many times', async () => {
