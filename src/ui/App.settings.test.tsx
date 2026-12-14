@@ -89,6 +89,9 @@ describe('settings', () => {
     expect(screen.getByText('外部のSDK')).toBeTruthy();
     expect(screen.getByText('なし')).toBeTruthy();
     expect(screen.getByText('この端末の中だけ')).toBeTruthy();
+    // 長いと言われたので、残すものの一覧は押した時だけ出す
+    expect(screen.queryByText(/^・生理開始日/)).toBeNull();
+    await fireEvent.press(screen.getByText('この端末に残すものを見る'));
     expect(screen.getByText('・生理開始日と終わりの日、薬で時期をずらした印：次の生理と、気をつける時期を予測するため')).toBeTruthy();
   });
 
