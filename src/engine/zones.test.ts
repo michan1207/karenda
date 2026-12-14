@@ -1,5 +1,5 @@
 import { predictCycle } from './cycle';
-import { buildZones, periodEndChoice, periodPhase, phaseOn } from './zones';
+import { buildZones, periodEndChoice, periodEndRange, periodPhase, phaseOn } from './zones';
 
 const regular = predictCycle(['2026-07-06', '2026-08-03', '2026-08-31', '2026-09-28'])!; // 28 days every time
 
@@ -146,5 +146,18 @@ describe('periodEndChoice', () => {
     const ends = new Map([['2026-09-28', '2026-10-02']]);
     expect(periodEndChoice('2026-10-02', starts, ends, '2026-10-05')).toEqual({ start: '2026-09-28', recorded: true });
     expect(periodEndChoice('2026-10-01', starts, ends, '2026-10-05')).toEqual({ start: '2026-09-28', recorded: false });
+  });
+});
+
+describe('periodEndRange', () => {
+  const starts = ['2026-08-31', '2026-09-28'];
+  it('runs from the day after the start to today, the day before the next start, or day 45', () => {
+    expect(periodEndRange('2026-09-28', starts, '2026-10-05')).toEqual({ min: '2026-09-29', max: '2026-10-05' });
+    expect(periodEndRange('2026-08-31', starts, '2026-10-05')).toEqual({ min: '2026-09-01', max: '2026-09-27' });
+    expect(periodEndRange('2026-09-28', starts, '2026-12-31')).toEqual({ min: '2026-09-29', max: '2026-11-11' });
+  });
+
+  it('has no day to pick when the period started today', () => {
+    expect(periodEndRange('2026-09-28', starts, '2026-09-28')).toBeNull();
   });
 });
