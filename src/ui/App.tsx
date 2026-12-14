@@ -30,7 +30,7 @@ import { useKarenda } from './useKarenda';
 import { useNotificationSync } from './useNotificationSync';
 import { useReviewTargets } from './useReviewTargets';
 import { useBackButton } from './useBackButton';
-import { useUpcomingAlerts } from './useUpcomingAlerts';
+import { isShown, useUpcomingAlerts } from './useUpcomingAlerts';
 
 type Tab = 'calendar' | 'alerts' | 'settings';
 
@@ -87,6 +87,8 @@ export function Main({
   const next = useUpcomingAlerts(k, day);
   const upcoming = next.alerts.filter((alert) => stateOf(alert) !== 'resolved');
   const unreviewed = upcoming.filter((alert) => stateOf(alert) === 'unreviewed');
+  const shown = upcoming.filter((alert) => isShown(alert, day));
+  const shownUnreviewed = unreviewed.filter((alert) => isShown(alert, day));
   const reviewTargets = useReviewTargets(k, day);
   useNotificationSync(k, unreviewed, next.actionsOf, reviewTargets, day);
 
@@ -115,13 +117,13 @@ export function Main({
               openAlerts={() => setTab('alerts')}
             />
           )}
-          {tab === 'alerts' && <AlertsScreen k={k} today={day} alerts={upcoming} actionsOf={next.actionsOf} />}
+          {tab === 'alerts' && <AlertsScreen k={k} today={day} alerts={shown} actionsOf={next.actionsOf} />}
           {tab === 'settings' && <SettingsScreen k={k} today={day} />}
         </View>
         <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: colors.surface, boxShadow: colors.shadow }]}>
           <TabButton label="カレンダー" active={tab === 'calendar'} onPress={() => setTab('calendar')} />
           <TabButton
-            label={unreviewed.length ? `お知らせ（${unreviewed.length}）` : 'お知らせ'}
+            label={shownUnreviewed.length ? `お知らせ（${shownUnreviewed.length}）` : 'お知らせ'}
             active={tab === 'alerts'}
             onPress={() => setTab('alerts')}
           />

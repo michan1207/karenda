@@ -5,16 +5,17 @@ import { getConflictStatuses, listReviewed, saveConflictStatus } from '../data';
 import { type CalendarEvent } from '../engine';
 
 describe('alerts', () => {
-  it('lists the next 30 days A first and hides dismissed alerts', async () => {
+  it('lists the next 14 days and hides dismissed alerts', async () => {
     await setup();
-    await fireEvent.press(await screen.findByText('お知らせ（2）'));
-    const titles = screen.getAllByText(/^(福岡出張|企画プレゼン)$/).map((node) => node.props.children);
-    expect(titles).toEqual(['福岡出張', '企画プレゼン']);
-    // 11-20 のプレゼンは PMS 期の重い予定なので A（2026-10-30 から）
-    expect(screen.getAllByText('A 要注意')).toHaveLength(2);
+    await fireEvent.press(await screen.findByText('お知らせ（1）'));
+    expect(screen.getByText('10月24日（土）〜11月7日（土）')).toBeTruthy();
+    expect(screen.getByText('福岡出張')).toBeTruthy();
+    // 11-20 のプレゼン（A）は27日先なのでまだ出さない（通知は30日先まで予約する）
+    expect(screen.queryByText('企画プレゼン')).toBeNull();
+    expect(screen.getAllByText('A 要注意')).toHaveLength(1);
     // 確認しても一覧に残り、数（未確認）だけ減る。何をしたかを選ぶと一覧から外れる
     await fireEvent.press(screen.getAllByText('確認した')[0]);
-    expect(await screen.findByText('お知らせ（1）')).toBeTruthy();
+    expect(await screen.findByText('お知らせ')).toBeTruthy();
     expect(screen.getByText('福岡出張')).toBeTruthy();
     expect(screen.getByText('確認済み')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('「福岡出張」は準備した'));
@@ -23,7 +24,7 @@ describe('alerts', () => {
 
   it('puts the alerts above the partner message samples', async () => {
     await setup();
-    await fireEvent.press(await screen.findByText('お知らせ（2）'));
+    await fireEvent.press(await screen.findByText('お知らせ（1）'));
     const page = JSON.stringify(screen.toJSON());
     expect(page.indexOf('福岡出張')).toBeGreaterThan(-1);
     expect(page.indexOf('福岡出張')).toBeLessThan(page.indexOf('パートナーに送る文'));
@@ -32,10 +33,10 @@ describe('alerts', () => {
   it('says on each card why, whether it can move, and what to do', async () => {
     const meeting = { id: 'meet', title: '定例会議', start: '2026-10-26', end: '2026-10-26', allDay: false };
     await setup({ calendar: fakeCalendar(true, [...EVENTS, meeting]) });
-    await fireEvent.press(await screen.findByText('お知らせ（3）'));
+    await fireEvent.press(await screen.findByText('お知らせ（2）'));
     // 10-27 の出張（生理2日目）
     expect(screen.getByText('生理2日目と重なる見込みです。')).toBeTruthy();
-    expect(screen.getAllByText('準備で軽くできる予定')).toHaveLength(2);
+    expect(screen.getAllByText('準備で軽くできる予定')).toHaveLength(1);
     expect(screen.getByText('10月24日までに準備を始めておくと安心です')).toBeTruthy();
     expect(screen.getAllByText('・鎮痛剤や着替えを用意しておく').length).toBeGreaterThan(0);
     // 10-26 の定例会議は動かせるので、落ち着いている近い日を出す
@@ -55,7 +56,7 @@ describe('alerts', () => {
     // カレンダーでは、いちばんきつい日だけでなく、注意したい日すべてに印を付ける
     expect(await screen.findByLabelText('10月25日（日）、生理の時期（予測）、予定と重なっています')).toBeTruthy();
     expect(screen.getByLabelText('10月26日（月）、生理1日目（予測）、予定と重なっています')).toBeTruthy();
-    await fireEvent.press(await screen.findByText('お知らせ（3）'));
+    await fireEvent.press(await screen.findByText('お知らせ（2）'));
     expect(screen.getByText('10月25日（日）〜10月27日（火）')).toBeTruthy();
     expect(screen.getByText('3日間の予定で、いちばんきついのは10月26日（2日目）。生理1日目と重なる見込みです。')).toBeTruthy();
     expect(screen.getByText('日ごとのきつさ（色のついた日がいちばんきつい日）')).toBeTruthy();
@@ -79,7 +80,7 @@ describe('alerts', () => {
   it('sends a polite message to change plans, without health words', async () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     await setup();
-    await fireEvent.press(await screen.findByText('お知らせ（2）'));
+    await fireEvent.press(await screen.findByText('お知らせ（1）'));
     await fireEvent.press(screen.getAllByText('断りの文を送る')[0]);
     const { message } = share.mock.calls[0][0] as { message: string };
     expect(message).toMatch(/^申し訳ありません/);
@@ -92,7 +93,7 @@ describe('alerts', () => {
       prepare: (db) =>
         saveConflictStatus(db, 'trip', '2026-10-27', { state: 'resolved', resolution: 'prepared' }, new Date(2026, 9, 20, 12)),
     });
-    await fireEvent.press(await screen.findByText('お知らせ（1）'));
+    await fireEvent.press(await screen.findByText('お知らせ'));
     expect(screen.getByText('10月のふりかえり')).toBeTruthy();
     expect(screen.getByText('準備した 1件')).toBeTruthy();
     expect(screen.getByText('段取りできた予定 1件')).toBeTruthy();
@@ -100,40 +101,40 @@ describe('alerts', () => {
 
   it('says this month has nothing reflected yet', async () => {
     await setup();
-    await fireEvent.press(await screen.findByText('お知らせ（2）'));
+    await fireEvent.press(await screen.findByText('お知らせ（1）'));
     expect(screen.getByText(/今月はまだ、対応した予定はありません/)).toBeTruthy();
   });
 
   it('remembers what was done for an alert', async () => {
     const { db } = await setup();
-    await fireEvent.press(await screen.findByText('お知らせ（2）'));
-    await fireEvent.press(screen.getByLabelText('「企画プレゼン」はずらした'));
+    await fireEvent.press(await screen.findByText('お知らせ（1）'));
+    await fireEvent.press(screen.getByLabelText('「福岡出張」はずらした'));
     await waitFor(async () =>
-      expect((await getConflictStatuses(db)).get('talk')).toEqual({
+      expect((await getConflictStatuses(db)).get('trip')).toEqual({
         state: 'resolved',
         resolution: 'shifted',
       }),
     );
-    expect(await screen.findByText('お知らせ（1）')).toBeTruthy();
+    expect(await screen.findByText('お知らせ')).toBeTruthy();
   });
 
   it('brings a resolved alert back as it was when undone', async () => {
     const { db } = await setup();
-    await fireEvent.press(await screen.findByText('お知らせ（2）'));
-    await fireEvent.press(screen.getByLabelText('「企画プレゼン」はずらした'));
-    expect(await screen.findByText('「企画プレゼン」を「ずらした」にして、一覧から外しました。')).toBeTruthy();
+    await fireEvent.press(await screen.findByText('お知らせ（1）'));
+    await fireEvent.press(screen.getByLabelText('「福岡出張」はずらした'));
+    expect(await screen.findByText('「福岡出張」を「ずらした」にして、一覧から外しました。')).toBeTruthy();
     await fireEvent.press(screen.getByText('元に戻す'));
     // 押す前は未確認だったので、未確認に戻り、数も戻る
-    expect(await screen.findByText('お知らせ（2）')).toBeTruthy();
-    expect(screen.getByText('企画プレゼン')).toBeTruthy();
-    expect((await getConflictStatuses(db)).get('talk')).toBeUndefined();
+    expect(await screen.findByText('お知らせ（1）')).toBeTruthy();
+    expect(screen.getByText('福岡出張')).toBeTruthy();
+    expect((await getConflictStatuses(db)).get('trip')).toBeUndefined();
     expect(screen.queryByText('元に戻す')).toBeNull();
   });
 
   it('tells a partner in the picked template through the share sheet, without events', async () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     await setup();
-    await fireEvent.press(await screen.findByText('お知らせ（2）'));
+    await fireEvent.press(await screen.findByText('お知らせ（1）'));
     const draft = () => screen.getByLabelText('送る文').props.value as string;
     expect(draft()).toMatch(/^本日より省エネモード（生理）に入りました🔋/);
     await fireEvent.press(screen.getByText('HPほぼゼロ'));
@@ -148,7 +149,7 @@ describe('alerts', () => {
   it('sends the message as edited, and goes back to the template when one is picked', async () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     await setup();
-    await fireEvent.press(await screen.findByText('お知らせ（2）'));
+    await fireEvent.press(await screen.findByText('お知らせ（1）'));
     await fireEvent.changeText(screen.getByLabelText('送る文'), '来週ちょっとしんどいかも🍵');
     await fireEvent.press(screen.getByText('パートナーに伝える'));
     expect(share).toHaveBeenCalledWith({ message: '来週ちょっとしんどいかも🍵' });
@@ -162,7 +163,7 @@ describe('alerts', () => {
 
   it('switches between the funny and the serious templates', async () => {
     await setup();
-    await fireEvent.press(await screen.findByText('お知らせ（2）'));
+    await fireEvent.press(await screen.findByText('お知らせ（1）'));
     const draft = () => screen.getByLabelText('送る文').props.value as string;
     expect(screen.getByText('省エネモード')).toBeTruthy();
     expect(screen.queryByText('始まりました')).toBeNull();
