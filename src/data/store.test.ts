@@ -503,10 +503,10 @@ describe('prediction records', () => {
     await recordPeriodStart(db, '2026-10-28');
     await recordPeriodStart(db, '2026-10-28');
     const state = await loadState(db, new Date(2026, 9, 28, 12));
-    expect(state.accuracy).toEqual({
-      n: 1,
-      meanAbsErrorDays: null,
-      within1DayRate: null,
+    // 本当に比べたのは1回なので、記録した開始日で試した結果を出す。前回のずれは本当に比べたもの
+    expect(state.accuracy).toMatchObject({
+      n: 4,
+      trial: true,
       latest: { predictedStart: '2026-10-26', actualStart: '2026-10-28', errorDays: 2 },
     });
     // 次の予測が待っている
@@ -563,7 +563,8 @@ describe('prediction records', () => {
     expect(await listShiftedStarts(db)).toEqual(new Set(['2026-11-05']));
     const state = await loadState(db, new Date(2026, 10, 5, 12));
     expect(state.notes.shifted).toEqual(new Set(['2026-11-05']));
-    expect(state.accuracy.n).toBe(0);
+    // 本当に比べた回数は0回。試した結果にも、ずらした生理は入れない（28日ごとの3回だけ）
+    expect(state.accuracy).toMatchObject({ n: 3, trial: true, meanAbsErrorDays: 0, latest: null });
     // 28日ごとの3回だけで予測し、次は 11-05 の28日後
     expect((await listPredictionRecords(db)).at(-1)).toMatchObject({ basedOn: '2026-11-05', predictedStart: '2026-12-03' });
     await setShifted(db, '2026-11-05', false);
