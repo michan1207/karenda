@@ -367,10 +367,14 @@ function PeriodEndField({
   today: DateKey;
   onSave: (end: DateKey) => void;
 }) {
+  const colors = useColors();
   const range = periodEndRange(start, starts, today);
   // ふつうは1週間ほどなので、記録が無ければ7日目を出しておく
   const [day, setDay] = useState(recorded ?? (range && [addDays(start, 6), range.max].sort()[0]));
-  if (!range || !day) return null;
+  if (!range || !day) {
+    // 開始日が今日の時は、まだ選べる日が無い。欄を出さないだけだと、どこで入れるのか分からない
+    return <Text style={[styles.detailText, { color: colors.muted }]}>生理が終わった日は、明日から、ここで日付を選んで記録できます。</Text>;
+  }
   return (
     <>
       <DateField label="生理が終わった日" day={day} min={range.min} max={range.max} onChange={setDay} />
