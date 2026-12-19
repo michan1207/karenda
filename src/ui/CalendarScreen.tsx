@@ -20,6 +20,7 @@ import {
   monthGrid,
   nearestPeriod,
   periodEndChoice,
+  periodEndRange,
   periodPhase,
   ReviewTarget,
   shiftMonth,
@@ -30,6 +31,7 @@ import {
   ZoneDay,
 } from '../engine';
 import { DailyCheckCard, DayCheck } from './DailyCheckCard';
+import { DateField } from './DateField';
 import { DayCell, Legend, MedicineMark } from './DayCell';
 import { AlertMark, Button, Card, Confirm, Decorations, MascotSays, Notice, PillHeading, Ribbon, Text } from './components';
 import { DigestCard } from './DigestCard';
@@ -215,6 +217,14 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
             ) : (
               <Button kind="secondary" label="薬でずらした生理にする" onPress={() => k.setShifted(selected, true)} />
             )}
+            <PeriodEndField
+              key={`end-${selected}`}
+              start={selected}
+              starts={k.starts}
+              recorded={k.ends.get(selected)}
+              today={today}
+              onSave={(end) => k.setPeriodEnd(selected, end)}
+            />
           </>
         ) : selected <= today ? (
           <Button label="生理開始日として記録" onPress={() => k.addStart(selected)} />
@@ -343,6 +353,41 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
 }
 
 /** 選んだ日の時期。生理・PMSの日はカレンダーと同じ色のカプセルで見せる */
+/** 記録した開始日から、生理が終わった日を日付で選ぶ（テスター 12-15「終わった日も日付で選びたい」）。カレンダーで終わりの日を押して記録するのと同じ記録 */
+function PeriodEndField({
+  start,
+  starts,
+  recorded,
+  today,
+  onSave,
+}: {
+  start: DateKey;
+  starts: DateKey[];
+  recorded: DateKey | undefined;
+  today: DateKey;
+  onSave: (end: DateKey) => void;
+}) {
+  const colors = useColors();
+  const range = periodEndRange(start, starts, today);
+  // ふつうは1週間ほどなので、記録が無ければ7日目を出しておく
+  const [day, setDay] = useState(recorded ?? (range && [addDays(start, 6), range.max].sort()[0]));
+  if (!range || !day) {
+    // 開始日が今日の時は、まだ選べる日が無い。欄を出さないだけだと、どこで入れるのか分からない
+    return <Text style={[styles.detailText, { color: colors.muted }]}>生理が終わった日は、明日から、ここで日付を選んで記録できます。</Text>;
+  }
+  return (
+    <>
+      <DateField label="生理が終わった日" day={day} min={range.min} max={range.max} onChange={setDay} />
+      <Button
+        kind="secondary"
+        label={recorded ? '終わった日を変える' : '終わった日として記録'}
+        disabled={day === recorded}
+        onPress={() => onSave(day)}
+      />
+    </>
+  );
+}
+
 function ZoneBadge({ zone }: { zone: ZoneDay | undefined }) {
   const colors = useColors();
   const background = zone?.zone === 'heavy' ? colors.heavy : zone?.zone === 'pms' ? colors.pms : undefined;

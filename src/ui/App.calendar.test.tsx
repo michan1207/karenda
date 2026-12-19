@@ -156,6 +156,22 @@ describe('calendar', () => {
     expect(await listPeriodStarts(db)).toEqual([]);
   });
 
+  it('picks the day the period ended from the start day, by date', async () => {
+    const { db } = await setup({ starts: [...REGULAR, '2026-10-19'] });
+    await fireEvent.press(await screen.findByLabelText(/^10月19日（月）/));
+    await fireEvent.changeText(screen.getByLabelText('生理が終わった日'), '2026-10-23');
+    await fireEvent.press(screen.getByText('終わった日として記録'));
+    expect(await screen.findByText('終わった日を変える')).toBeTruthy();
+    expect((await loadState(db)).ends).toEqual(new Map([['2026-10-19', '2026-10-23']]));
+  });
+
+  it('says the end day can be picked from tomorrow when the period started today', async () => {
+    await setup({ starts: [...REGULAR, '2026-10-24'] });
+    await fireEvent.press(await screen.findByLabelText(/^10月24日（土）/));
+    expect(screen.getByText('生理が終わった日は、明日から、ここで日付を選んで記録できます。')).toBeTruthy();
+    expect(screen.queryByLabelText('生理が終わった日')).toBeNull();
+  });
+
   it('records the day the period ended, colors the days up to it, and removes it', async () => {
     const { db } = await setup({ starts: [...REGULAR, '2026-10-19'] });
     await fireEvent.press(await screen.findByLabelText(/^10月23日（金）/));
