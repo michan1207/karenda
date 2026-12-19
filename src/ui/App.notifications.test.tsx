@@ -5,7 +5,7 @@ import { loadState, setNotifyEnabled } from '../data';
 describe('notifications', () => {
   it('schedules reminders before clashing events', async () => {
     const { notifier } = await setup();
-    await screen.findByText('お知らせ（2）');
+    await screen.findByText('お知らせ（1）');
     // 10-27の出張（A）は7日前が過ぎているので3日前の今日だけ、11-20のプレゼン（A）は7日前の11-13と3日前の11-17
     expect(lastPlanDates(notifier)).toEqual(['2026-10-24', '2026-11-13', '2026-11-17']);
   });
@@ -13,7 +13,7 @@ describe('notifications', () => {
   it('tells the day\u2019s timed events in the morning, for the next 7 days', async () => {
     const dentist = { id: 'dentist', title: '歯医者', start: '2026-10-26', end: '2026-10-26', allDay: false, startMinutes: 600, durationMinutes: 60 };
     const { notifier } = await setup({ calendar: fakeCalendar(true, [...EVENTS, dentist]) });
-    await screen.findByText('お知らせ（2）');
+    await screen.findByText('お知らせ（1）');
     await waitFor(() =>
       expect(notifier.replaceAll.mock.calls.at(-1)![0].filter((plan) => plan.id.startsWith('day-'))).toEqual([
         { id: 'day-2026-10-26', date: '2026-10-26', minutes: 420, title: '今日の予定', body: '今日は10時から歯医者の予定です。' },
@@ -24,7 +24,7 @@ describe('notifications', () => {
   it('also tells 30 minutes before a timed event, and stops when that is turned off in settings', async () => {
     const dentist = { id: 'dentist', title: '歯医者', start: '2026-10-26', end: '2026-10-26', allDay: false, startMinutes: 600, durationMinutes: 60 };
     const { notifier } = await setup({ calendar: fakeCalendar(true, [...EVENTS, dentist]) });
-    await screen.findByText('お知らせ（2）');
+    await screen.findByText('お知らせ（1）');
     const last = () => notifier.replaceAll.mock.calls.at(-1)![0];
     const soon = () => last().filter((plan) => plan.id.startsWith('soon-'));
     await waitFor(() =>
@@ -49,15 +49,15 @@ describe('notifications', () => {
 
   it('drops the reminder of a dismissed alert', async () => {
     const { notifier } = await setup();
-    await fireEvent.press(await screen.findByText('お知らせ（2）'));
+    await fireEvent.press(await screen.findByText('お知らせ（1）'));
     await fireEvent.press(screen.getAllByText('確認した')[0]);
-    await screen.findByText('お知らせ（1）');
+    await screen.findByText('お知らせ');
     expect(lastPlanDates(notifier)).toEqual(['2026-11-13', '2026-11-17']);
   });
 
   it('writes the decision deadline and a concrete step, with buttons for the event', async () => {
     const { notifier } = await setup();
-    await screen.findByText('お知らせ（2）');
+    await screen.findByText('お知らせ（1）');
     const today = notifier.replaceAll.mock.calls.at(-1)![0].find((plan) => plan.date === '2026-10-24')!;
     expect(today.title).toBe('10/27「福岡出張」の前に');
     expect(today.body).toMatch(/^今日中に.+間に合います（.+）$/);
@@ -66,10 +66,10 @@ describe('notifications', () => {
 
   it('acts on the notification buttons: checked, see other days, and not today', async () => {
     const { notifier, db } = await setup();
-    await screen.findByText('お知らせ（2）');
+    await screen.findByText('お知らせ（1）');
     const decide = notifier.onDecision.mock.calls.at(-1)![0];
     await act(async () => decide([{ eventId: 'trip', date: '2026-10-27' }], 'acknowledge'));
-    expect(await screen.findByText('お知らせ（1）')).toBeTruthy();
+    expect(await screen.findByText('お知らせ')).toBeTruthy();
 
     await act(async () => decide([{ eventId: 'talk', date: '2026-11-20' }], 'defer'));
     await waitFor(async () => expect([...(await loadState(db)).deferrals.keys()]).toEqual(['talk']));
@@ -81,7 +81,7 @@ describe('notifications', () => {
 
   it('schedules again at 9:00 local time after the time zone changes', async () => {
     const { notifier } = await setup();
-    await screen.findByText('お知らせ（2）');
+    await screen.findByText('お知らせ（1）');
     const before = notifier.replaceAll.mock.calls.length;
     const offset = jest.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-540);
     await act(async () => sendAppState('active'));
@@ -93,7 +93,7 @@ describe('notifications', () => {
     const { notifier } = await setup();
     await fireEvent.press(await screen.findByText('設定'));
     await fireEvent(screen.getByLabelText('通知を使う'), 'valueChange', false);
-    expect(await screen.findByText('お知らせ（2）')).toBeTruthy();
+    expect(await screen.findByText('お知らせ（1）')).toBeTruthy();
     expect(lastPlanDates(notifier)).toEqual([]);
   });
 

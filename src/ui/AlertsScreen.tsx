@@ -7,9 +7,9 @@ import { dayTitle, gradeLabel, shortDate, titleOf } from './format';
 import { FUNNY_TEMPLATES, PARTNER_TEMPLATES, SERIOUS_TEMPLATES } from './partnerTemplates';
 import { radius, useColors } from './theme';
 import type { Karenda } from './useKarenda';
-import { UPCOMING_DAYS } from './useUpcomingAlerts';
+import { SHOWN_DAYS } from './useUpcomingAlerts';
 
-/** alerts は対応済みを除いた、今日から30日間のお知らせ */
+/** alerts は対応済みを除いた、今日から14日先までのお知らせ */
 type Props = { k: Karenda; today: DateKey; alerts: ConflictAlert[]; actionsOf: Guard['actionsOf'] };
 
 export function AlertsScreen({ k, today, alerts, actionsOf }: Props) {
@@ -38,7 +38,7 @@ export function AlertsScreen({ k, today, alerts, actionsOf }: Props) {
         <Ribbon text="これからのお知らせ" />
       </View>
       <Text style={[styles.sub, styles.center, { color: colors.muted }]}>
-        {dayTitle(today)}〜{dayTitle(addDays(today, UPCOMING_DAYS))}
+        {dayTitle(today)}〜{dayTitle(addDays(today, SHOWN_DAYS))}
       </Text>
       <MascotSays text={line} />
       {k.access === 'denied' &&

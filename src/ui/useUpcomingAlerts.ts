@@ -5,6 +5,11 @@ import { useEvents } from './useEvents';
 import type { Karenda } from './useKarenda';
 
 export const UPCOMING_DAYS = 30;
+/** お知らせタブに出すのは14日先まで（テスター「要注意がいっぱい」）。決める目安は長くても7日前なので間に合う。通知は30日先まで予約する */
+export const SHOWN_DAYS = 14;
+
+/** お知らせタブに出すか。何日も続く予定は初日で決める（決める目安も初日から数えるため） */
+export const isShown = (alert: ConflictAlert, today: DateKey) => (alert.series?.days[0]?.date ?? alert.date) <= addDays(today, SHOWN_DAYS);
 
 export type UpcomingAlerts = { alerts: ConflictAlert[]; actionsOf: Guard['actionsOf'] };
 
