@@ -1,4 +1,4 @@
-import { buildReport, evaluatePrediction, PredictionRecord, snapshotPrediction } from './accuracy';
+import { accuracyReport, backtestRecords, buildReport, evaluatePrediction, PredictionRecord, snapshotPrediction } from './accuracy';
 import { predictCycle } from './cycle';
 import { addDays } from './date';
 
@@ -70,5 +70,49 @@ describe('buildReport', () => {
   it('ignores predictions still waiting for the period', () => {
     const waiting = snapshotPrediction(regular, '2026-09-28')!;
     expect(buildReport([...records([0, 0, 0]), waiting])).toMatchObject({ n: 3, meanAbsErrorDays: 0, within1DayRate: 1 });
+  });
+});
+
+describe('backtestRecords', () => {
+  it('compares each recorded start with what would have been predicted from the starts before it', () => {
+    const records = backtestRecords(['2026-07-06', '2026-08-03', '2026-08-31', '2026-09-30']);
+    expect(records.map(({ basedOn, actualStart, absErrorDays }) => [basedOn, actualStart, absErrorDays])).toEqual([
+      ['2026-07-06', '2026-08-03', 0],
+      ['2026-08-03', '2026-08-31', 0],
+      ['2026-08-31', '2026-09-30', 2],
+    ]);
+  });
+
+  it('skips shifted periods and gaps that look like a missing record', () => {
+    const records = backtestRecords(['2026-05-01', '2026-07-06', '2026-08-03', '2026-08-31'], { shifted: new Set(['2026-08-31']) });
+    expect(records.map(({ actualStart }) => actualStart)).toEqual(['2026-08-03']);
+  });
+});
+
+describe('accuracyReport', () => {
+  const history = ['2026-07-06', '2026-08-03', '2026-08-31', '2026-09-30'];
+
+  it('uses the past records as a trial until enough real comparisons are made', () => {
+    const report = accuracyReport([], history);
+    expect(report).toMatchObject({ n: 3, trial: true, latest: null });
+    expect(report.meanAbsErrorDays).toBeCloseTo(2 / 3);
+  });
+
+  it('keeps the real comparisons once there are enough', () => {
+    const real = [0, 1, 2].map((i): PredictionRecord => ({
+      basedOn: addDays('2026-01-01', i * 28),
+      predictedStart: addDays('2026-01-29', i * 28),
+      earliest: addDays('2026-01-28', i * 28),
+      latest: addDays('2026-01-30', i * 28),
+      confidence: 'medium',
+      actualStart: addDays('2026-01-30', i * 28),
+      absErrorDays: 1,
+    }));
+    expect(accuracyReport(real, history)).toMatchObject({ n: 3, meanAbsErrorDays: 1 });
+    expect(accuracyReport(real, history).trial).toBeUndefined();
+  });
+
+  it('stays empty when the past records are too few as well', () => {
+    expect(accuracyReport([], ['2026-08-03', '2026-08-31'])).toMatchObject({ n: 0, meanAbsErrorDays: null });
   });
 });
