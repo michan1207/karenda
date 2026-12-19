@@ -60,6 +60,7 @@ export function SettingsScreen({ k, today }: Props) {
   const [lockAvailable, setLockAvailable] = useState<boolean | null>(null);
   const [lockFailed, setLockFailed] = useState(false);
   const [notifyMore, setNotifyMore] = useState(false);
+  const [privacyMore, setPrivacyMore] = useState(false);
 
   useEffect(() => {
     k.authenticator
@@ -398,23 +399,33 @@ export function SettingsScreen({ k, today }: Props) {
           <Text style={[styles.rowLabel, { color: colors.text }]}>外部への送信</Text>
           <Text style={[styles.rowLabel, { color: colors.text }]}>{outboundCount()}件</Text>
         </View>
-        <Text style={[styles.help, { color: colors.muted }]}>アプリを開いてから、外へ通信しようとした回数を、アプリの中で数えています。</Text>
         {PRIVACY_FACTS.map(({ label, value, note }) => (
           <View key={label}>
             <View style={styles.row}>
               <Text style={[styles.rowLabel, { color: colors.text }]}>{label}</Text>
               <Text style={[styles.rowLabel, { color: colors.text }]}>{value}</Text>
             </View>
-            <Text style={[styles.help, { color: colors.muted }]}>{note}</Text>
+            {privacyMore && <Text style={[styles.help, { color: colors.muted }]}>{note}</Text>}
           </View>
         ))}
-        <Text style={[styles.rowLabel, { color: colors.text }]}>この端末に残すもの</Text>
-        {STORED_DATA.map(({ table, what, why }) => (
-          <Text key={table} style={[styles.help, { color: colors.muted }]}>
-            ・{what}：{why}
+        {/* テスターから「文章が長い」と言われたので、一覧と細かい説明は知りたい人だけ開く */}
+        <Pressable accessibilityRole="button" onPress={() => setPrivacyMore(!privacyMore)} hitSlop={8}>
+          <Text style={[styles.help, styles.more, { color: colors.accent }]}>
+            {privacyMore ? 'くわしい説明を閉じる' : 'この端末に残すものを見る'}
           </Text>
-        ))}
-        <Text style={[styles.help, { color: colors.muted }]}>{CALENDAR_NOTE}</Text>
+        </Pressable>
+        {privacyMore && (
+          <>
+            <Text style={[styles.help, { color: colors.muted }]}>外部への送信は、アプリを開いてから外へ通信しようとした回数を、アプリの中で数えています。</Text>
+            <Text style={[styles.rowLabel, { color: colors.text }]}>この端末に残すもの</Text>
+            {STORED_DATA.map(({ table, what, why }) => (
+              <Text key={table} style={[styles.help, { color: colors.muted }]}>
+                ・{what}：{why}
+              </Text>
+            ))}
+            <Text style={[styles.help, { color: colors.muted }]}>{CALENDAR_NOTE}</Text>
+          </>
+        )}
       </Section>
 
       <Section title="使い方の記録（この端末の中だけ）">

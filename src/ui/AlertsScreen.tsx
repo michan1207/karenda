@@ -197,10 +197,10 @@ function ReflectionCard({ k, today }: { k: Karenda; today: DateKey }) {
   return (
     <Card>
       <PillHeading text={`${Number(today.slice(5, 7))}月のふりかえり`} />
+      {/* テスターから「なぜお知らせにあるのか分からない」と言われたので、何の数かをいつも出す */}
+      <Text style={[styles.message, { color: colors.muted }]}>上のお知らせのカードで「ずらした」「準備した」などを押した数です。</Text>
       {reflection.total === 0 ? (
-        <Text style={[styles.message, { color: colors.muted }]}>
-          今月はまだ、対応した予定はありません。お知らせのカードで「ずらした」「準備した」などを押すと、ここで数えます。
-        </Text>
+        <Text style={[styles.message, { color: colors.muted }]}>今月はまだ、対応した予定はありません。</Text>
       ) : (
         <>
           {RESOLUTIONS.map(([resolution, label]) => (
