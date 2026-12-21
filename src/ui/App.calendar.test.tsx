@@ -363,7 +363,8 @@ describe('calendar', () => {
     expect(screen.queryByText(/^お知らせ（/)).toBeNull();
 
     await fireEvent.press(screen.getByRole('tab', { name: '設定' }));
-    await fireEvent.changeText(await screen.findByLabelText('重い予定に言葉を追加'), 'ヨガ');
+    await fireEvent.press(await screen.findByText('すべての設定を見る（ピル・予測など）'));
+    await fireEvent.changeText(screen.getByLabelText('重い予定に言葉を追加'), 'ヨガ');
     await fireEvent.press(screen.getByLabelText('重い予定に追加'));
     await screen.findByLabelText('「ヨガ」を重い予定から外す');
 
@@ -423,6 +424,7 @@ describe('records that look irregular', () => {
   it('lists the intervals left out of the prediction, while keeping the records', async () => {
     await setup({ starts: IRREGULAR });
     await fireEvent.press(await screen.findByText('設定'));
+    await fireEvent.press(screen.getByText('すべての設定を見る（ピル・予測など）'));
     expect(screen.getByText('予測から外した周期')).toBeTruthy();
     expect(screen.getByText(/2件を予測の計算から外しました（間隔が長すぎる／間隔が短すぎる）/)).toBeTruthy();
     expect(screen.getByText(/^外すのは、15日より短い・45日より長い間隔（記録の抜けや重なりかもしれません）/)).toBeTruthy();
