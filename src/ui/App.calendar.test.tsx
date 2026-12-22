@@ -339,6 +339,25 @@ describe('calendar', () => {
     expect(screen.queryByText('保存できませんでした。もう一度お試しください。')).toBeNull();
   });
 
+  it('starts the next event with "おまかせ" again, and says when the end time will not be kept', async () => {
+    const { db } = await setup();
+    const note = '終了が開始より後ではないので、開始の時刻だけを残します。';
+    await fireEvent.press(await screen.findByText('この日に予定を入れる'));
+    await fireEvent.changeText(screen.getByPlaceholderText('予定の名前'), '夜行バス');
+    await fireEvent.press(screen.getByText('重い予定'));
+    await fireEvent(screen.getByLabelText('時間を入れる'), 'valueChange', true);
+    await fireEvent.changeText(screen.getByLabelText('開始'), '22:00');
+    expect(screen.queryByText(note)).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('終了'), '06:00');
+    expect(screen.getByText(note)).toBeTruthy();
+    await fireEvent.press(screen.getByText('入れる'));
+    await fireEvent.press(await screen.findByText('この日に予定を入れる'));
+    expect(screen.getByText('設定の「重い予定を見分ける言葉」で決めます。')).toBeTruthy();
+    const [saved] = (await loadState(db)).manualEvents;
+    expect(saved).toMatchObject({ weight: 'heavy', startMinutes: 1320 });
+    expect(saved.durationMinutes).toBeUndefined();
+  });
+
   it('lets the user put an event in this app only, and alerts on it without calendar access', async () => {
     const calendar = fakeCalendar(false);
     const { db } = await setup({ calendar });
