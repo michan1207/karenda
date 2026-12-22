@@ -328,9 +328,9 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
 
       {phase && <MoodNotesCard phase={phase} />}
 
-      {!hidden && k.starts.length > 0 && k.access === 'granted' && (
+      {!hidden && k.starts.length > 0 && (k.access === 'granted' || k.manualEvents.length > 0) && (
         <DigestCard
-          digest={monthlyDigest(guard.alerts, `${year}-${String(month).padStart(2, '0')}`, k.statuses)}
+          digest={monthlyDigest(guard.alerts, `${year}-${String(month).padStart(2, '0')}`, k.statuses, today)}
           isThisMonth={today.startsWith(`${year}-${String(month).padStart(2, '0')}-`)}
           month={month}
           onPick={(day) => {

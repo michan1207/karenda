@@ -31,14 +31,20 @@ describe('monthlyDigest', () => {
   ]);
 
   it('keeps only this month, leaves out what was dealt with, and puts the hardest first', () => {
-    const digest = monthlyDigest(alerts, '2026-10', statuses);
+    const digest = monthlyDigest(alerts, '2026-10', statuses, '2026-10-01');
     expect(digest.conflicts.map((a) => a.eventId)).toEqual(['top', 'mid', 'late', 'low']);
     expect(digest.topThree.map((a) => a.eventId)).toEqual(['top', 'mid', 'late']);
     expect(digest).toMatchObject({ month: '2026-10', unreviewedCount: 3, isEmpty: false });
   });
 
+  it('does not count days that have passed as unreviewed, but still lists them', () => {
+    const digest = monthlyDigest(alerts, '2026-10', statuses, '2026-10-20');
+    expect(digest.unreviewedCount).toBe(2);
+    expect(digest.conflicts.map((a) => a.eventId)).toContain('low');
+  });
+
   it('is empty for a month without clashes', () => {
-    expect(monthlyDigest(alerts, '2026-12', statuses)).toEqual({
+    expect(monthlyDigest(alerts, '2026-12', statuses, '2026-10-01')).toEqual({
       month: '2026-12',
       conflicts: [],
       topThree: [],

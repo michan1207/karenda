@@ -1,7 +1,7 @@
 import { fakeCalendar, REGULAR, setup } from './testApp';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Linking } from 'react-native';
-import { dismissConsult, endPill, isHideMode, listDailyChecks, listPeriodStarts, loadState, setSkipped, startPill } from '../data';
+import { addManualEvent, dismissConsult, setCalendarSkipped, endPill, isHideMode, listDailyChecks, listPeriodStarts, loadState, setSkipped, startPill } from '../data';
 import { MASCOT_LINES } from './mascotLines';
 
 describe('calendar', () => {
@@ -25,6 +25,18 @@ describe('calendar', () => {
     expect(at('10月24日（土）、PMSの時期（予測）')).toBeLessThan(at('生理開始日として記録'));
     expect(at('生理開始日として記録')).toBeLessThan(at('この日に予定を入れる'));
     expect(at('この日に予定を入れる')).toBeLessThan(at('の要注意'));
+  });
+
+  it('sums up clashes with events put in this app when the phone calendar is not used', async () => {
+    const calendar = fakeCalendar(false);
+    await setup({
+      calendar,
+      prepare: async (db) => {
+        await setCalendarSkipped(db, true);
+        await addManualEvent(db, { title: '発表', date: '2026-10-26', weight: 'heavy', color: 'orange' });
+      },
+    });
+    expect(await screen.findByText('今月の要注意 1件')).toBeTruthy();
   });
 
   it('shows the events and advice for a tapped day', async () => {
