@@ -6,6 +6,7 @@
 - 共有状態は `useKarenda`（DB・許可・設定）。予定は `useEvents`、今後30日の警告は `useUpcomingAlerts`、通知の予約は `useNotificationSync`
 - 部品は `components.tsx`（Card / PillHeading / Heart / AlertMark / Notice / Button / Chip / Confirm / Input / Section）。日付表示・ゾーン名は `format.ts`（`dayTitle`, `zoneLabel`）
 - カレンダー画面の並び（2026-11-27）: 月の見出し → かくす → はじめの案内 → ミア（小さめ、size 56） → カレンダー → 日の詳細（時期・予測・記録のボタン → 予定）→ 心の変化 → 今月の要注意・昨日の体調・どうだった？・周期の記録・お知らせ → 注意書き
+- 「今日、生理がきた」ボタン（2026-12-22、1回押すだけで記録）: ミアの上。直近の開始日から14日以内・かくす中は出さない。押すと今日を選ぶので、詳細の「この日の記録を消す」ですぐ戻せる
 - カレンダー画面（2026-11-02 B7 で分けた）: `CalendarScreen.tsx` は画面と日の詳細だけ。日のマスと色の説明 `DayCell.tsx`、今月の要注意 `DigestCard.tsx`、「どうだった？」`ReviewCard.tsx`、このアプリだけの予定 `ManualEventForm.tsx`、心の変化 `MoodNotesCard.tsx`、ミアの一言 `mascotLines.ts`
 
 ## 色（theme.ts の `useColors()`、ライト/ダーク両対応）
