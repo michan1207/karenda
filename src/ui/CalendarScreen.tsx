@@ -249,7 +249,7 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
         {!longGap ? null : k.notes.skipped.has(longGap.from) ? (
           <>
             <Text style={[styles.detailText, { color: colors.muted }]}>
-              {dayTitle(longGap.from)}のあと、{skippedLine(longGap.used)}
+              {dayTitle(longGap.from)}〜{longGap.to ? dayTitle(longGap.to) : '今日'}　{skippedLine(longGap.used)}
             </Text>
             <Button kind="secondary" label="来なかった印を外す" onPress={() => k.setSkipped(longGap.from, false)} />
           </>
