@@ -117,6 +117,25 @@ describe('app lock', () => {
     expect(screen.getByText('ロックしています')).toBeTruthy();
   });
 
+  it('covers the screen in the app switcher only while the lock is on', async () => {
+    const authenticator = fakeAuthenticator();
+    await setup({ lock: true, authenticator });
+    expect(await screen.findByText('2026年10月')).toBeTruthy();
+    expect(authenticator.coverInSwitcher).toHaveBeenLastCalledWith(true);
+    await sendAppState('inactive');
+    expect(screen.getByTestId('cover')).toBeTruthy();
+    await sendAppState('active');
+    expect(screen.queryByTestId('cover')).toBeNull();
+    // 切り替え画面を開いて戻っただけでは、もう一度聞かない
+    expect(authenticator.authenticate).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByText('設定'));
+    await fireEvent(screen.getByLabelText('Face IDでロックする'), 'valueChange', false);
+    await waitFor(() => expect(authenticator.coverInSwitcher).toHaveBeenLastCalledWith(false));
+    await sendAppState('inactive');
+    expect(screen.queryByTestId('cover')).toBeNull();
+  });
+
   it('lets you in when the iPhone no longer has a passcode, rather than locking you out', async () => {
     const authenticator = fakeAuthenticator(false);
     await setup({ lock: true, authenticator });

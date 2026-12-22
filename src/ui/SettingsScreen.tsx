@@ -422,7 +422,7 @@ export function SettingsScreen({ k, today }: Props) {
           />
         </View>
         <Text style={[styles.help, { color: colors.muted }]}>
-          アプリを開いた時と、ホームから戻った時に{BIOMETRIC}（または{PASSCODE}）を求めます。何度失敗しても、記録は消えません。
+          アプリを開いた時と、ホームから戻った時に{BIOMETRIC}（または{PASSCODE}）を求めます。アプリの切り替え画面にも中身を出しません。何度失敗しても、記録は消えません。
         </Text>
         {lockAvailable === false && (
           <Text style={[styles.help, { color: colors.danger }]}>
