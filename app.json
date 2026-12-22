@@ -57,7 +57,21 @@
       "expo-system-ui",
       "expo-font",
       "expo-asset",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-widgets",
+        {
+          "widgets": [
+            {
+              "name": "NextPeriod",
+              "displayName": "次の生理まで",
+              "description": "次の生理の目安までの日数を出します。",
+              "ios": { "supportedFamilies": ["systemSmall"] },
+              "android": null
+            }
+          ]
+        }
+      ]
     ],
     "backgroundColor": "#f7f6f9",
     "experiments": {

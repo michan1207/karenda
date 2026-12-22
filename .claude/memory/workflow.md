@@ -8,7 +8,7 @@
 - 画面全体のテストは `src/ui/App.test.tsx` と `App.<画面>.test.tsx`（calendar・alerts・notifications・settings）に分けてある。共通の偽物・データ・`setup()` は `src/ui/testApp.tsx`。テストファイルではこれを**いちばん先に** import する（中の `jest.mock` をアプリのコードより先に効かせるため）（2026-11-02 D1）
 
 ## ライブラリを足す時
-- Expo Go に入っているモジュールだけ使う。追加は `npx expo install`（ネットが無ければ `node_modules/expo/bundledNativeModules.json` の版で `npm install`）
+- 原則 Expo Go に入っているモジュールだけ使う。例外はウィジェットの expo-widgets / @expo/ui（2026-12-22、オーナー 10-30 決定）: Expo Go では動かないので `useWidgetSync` で require を try で囲み、確認は TestFlight。追加は `npx expo install` ではなく `node_modules/expo/bundledNativeModules.json` の版で `npm install --save-exact`（expo install は新しすぎる版を入れた）
 - ネイティブの `expo-*` は `node_modules/expo/bundledNativeModules.json` の版に**固定**する（`npx expo install` はネットの最新を入れることがある）。新しすぎると iOS が起動直後に「DYLD Symbol missing」で落ちる（2026-10-29 expo-font 58.0.11）。`src/dependencies.test.ts` で検査
 - 通信しないことを確かめ、`src/dependencies.test.ts` に追記（`src/noNetwork.test.ts` とESLintが通信を検出する）
 - Expo API は SDK ごとに変わる。使う前に `AGENTS.md` の手順で v58 のドキュメントを確認
