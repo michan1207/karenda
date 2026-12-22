@@ -139,6 +139,21 @@ describe('calendar', () => {
     expect(screen.getByText('記録がまだ少ないため、28日周期を仮定した目安です。')).toBeTruthy();
   });
 
+  it('records today with one press at the top, and hides the button during the period', async () => {
+    const { db } = await setup({ starts: REGULAR });
+    await fireEvent.press(await screen.findByText('今日、生理がきた'));
+    await waitFor(async () => expect(await listPeriodStarts(db)).toEqual([...REGULAR, '2026-10-24']));
+    await waitFor(() => expect(screen.queryByText('今日、生理がきた')).toBeNull());
+    // 押し間違えても、開いている今日の詳細からすぐ消せる
+    expect(screen.getByText('この日の記録を消す')).toBeTruthy();
+  });
+
+  it('does not offer the one-press record within 14 days of the last start', async () => {
+    await setup({ starts: [...REGULAR, '2026-10-19'] });
+    await screen.findByText('この日に予定を入れる');
+    expect(screen.queryByText('今日、生理がきた')).toBeNull();
+  });
+
   it('records and removes a past start date picked on the calendar', async () => {
     const { db } = await setup({ starts: [] });
     expect(await screen.findByText(/生理が始まった日を選んで記録すると/)).toBeTruthy();
