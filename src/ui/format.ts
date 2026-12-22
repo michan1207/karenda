@@ -51,3 +51,9 @@ export function predictionLines(prediction: CyclePrediction, period: PredictedPe
   }
   return [window, `直近${prediction.cyclesUsed}周期のばらつきから計算した目安です。`];
 }
+
+/** 来なかった印をつけた間の説明。カレンダーと設定で同じ文にする */
+export const skippedLine = (used: boolean) =>
+  used
+    ? '生理が来なかった月があります。1回ぶんあいたものとして予測しています。'
+    : '生理が来なかった月があります。ピルを飲んでいた時期は分けて予測するので、今の予測には使っていません。';

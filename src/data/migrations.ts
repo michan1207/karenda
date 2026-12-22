@@ -199,6 +199,10 @@ const MIGRATIONS: ((db: Database) => Promise<void>)[] = [
       ALTER TABLE manual_events_new RENAME TO manual_events;
     `);
   },
+  // 2026-12-22: この開始日のあと、生理が来なかった月があるか。1 なら次の開始日までの長い間隔を、記録漏れとみなさず予測に使う
+  async (db) => {
+    await db.execAsync('ALTER TABLE period_starts ADD COLUMN skipped INTEGER NOT NULL DEFAULT 0');
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
