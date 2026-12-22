@@ -36,5 +36,5 @@ Docs: https://docs.expo.dev/eas/index.md
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- The owner tests in Expo Go, which only includes its bundled native modules. Use only those; do not add a library that needs a development build.
+- The owner tests in Expo Go, which only includes its bundled native modules. Use only those; do not add a library that needs a development build. Exception: the home screen widget (expo-widgets, @expo/ui), loaded through a guarded require in `src/ui/useWidgetSync.ts` and checked on TestFlight.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md

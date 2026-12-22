@@ -28,6 +28,7 @@ import { SettingsScreen } from './SettingsScreen';
 import { fonts, radius, useColors } from './theme';
 import { useKarenda } from './useKarenda';
 import { useNotificationSync } from './useNotificationSync';
+import { useWidgetSync } from './useWidgetSync';
 import { useReviewTargets } from './useReviewTargets';
 import { useBackButton } from './useBackButton';
 import { isShown, useUpcomingAlerts } from './useUpcomingAlerts';
@@ -91,6 +92,7 @@ export function Main({
   const shownUnreviewed = unreviewed.filter((alert) => isShown(alert, day));
   const reviewTargets = useReviewTargets(k, day);
   useNotificationSync(k, unreviewed, next.actionsOf, reviewTargets, day);
+  useWidgetSync(k, day);
 
   let body;
   if (k.status === 'loading') {
