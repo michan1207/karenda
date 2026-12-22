@@ -1,5 +1,6 @@
-import { afterShiftMedicine, longGapOn, cycleSummary, nearestPeriod, predictCycle, predictedPeriod } from './cycle';
-import { diffDays } from './date';
+import { afterShiftMedicine, comingPeriod, longGapOn, cycleSummary, nearestPeriod, predictCycle, predictedPeriod } from './cycle';
+import { addDays, diffDays } from './date';
+import { buildZones } from './zones';
 
 describe('predictCycle', () => {
   it('returns null when there are no records', () => {
@@ -176,6 +177,30 @@ describe('nearestPeriod', () => {
 
   it('never looks back before the last recorded start', () => {
     expect(nearestPeriod(p, '2026-08-25').expected).toBe('2026-09-21');
+  });
+});
+
+describe('comingPeriod', () => {
+  // 23, 34, 25, 35日: 平均29日、幅は前後5日
+  const starts = ['2026-06-25', '2026-07-18', '2026-08-21', '2026-09-15', '2026-10-20'];
+
+  it('never gives a period that is already over on a day of the PMS band', () => {
+    for (const skipped of [new Set<string>(), new Set(['2026-10-20'])]) {
+      const p = predictCycle(starts, { skipped })!;
+      const zones = buildZones(p, { from: '2026-10-21', until: '2027-03-01' }, { heavyDays: 3, pmsDays: 10 }, starts);
+      const pms = [...zones].filter(([, zone]) => zone.zone === 'pms');
+      expect(pms.length).toBeGreaterThan(20);
+      for (const [day, zone] of pms) {
+        // その帯の生理: 帯の始まりの10日後が、予測の幅の最初の日
+        expect(comingPeriod(p, day).earliest).toBe(addDays(zone.zone === 'pms' ? zone.windowStart : day, 10));
+      }
+    }
+  });
+
+  it('gives the current period until its last day, and skips the one marked as not come', () => {
+    expect(comingPeriod(predictCycle(starts)!, '2026-11-23').expected).toBe('2026-11-18');
+    expect(comingPeriod(predictCycle(starts)!, '2026-11-24').expected).toBe('2026-12-17');
+    expect(comingPeriod(predictCycle(starts, { skipped: new Set(['2026-10-20']) })!, '2026-11-20').expected).toBe('2026-12-17');
   });
 });
 
