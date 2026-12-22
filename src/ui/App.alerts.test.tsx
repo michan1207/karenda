@@ -176,6 +176,14 @@ describe('alerts', () => {
     expect(draft()).toMatch(/^本日より省エネモード/);
   });
 
+  it('offers a serious template with the next predicted period dates', async () => {
+    await setup();
+    await fireEvent.press(await screen.findByText('お知らせ（1）'));
+    await fireEvent.press(screen.getByText('まじめモード'));
+    await fireEvent.press(screen.getByText('次の生理の目安'));
+    expect(screen.getByLabelText('送る文').props.value).toMatch(/^次の生理は\d+月\d+日.*〜.*ごろになりそうです（アプリの目安）。/);
+  });
+
   it('says when nothing clashes', async () => {
     await setup({ calendar: fakeCalendar(true, []) });
     await fireEvent.press(await screen.findByText('お知らせ'));

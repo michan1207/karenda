@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Linking, ScrollView, Share, StyleSheet, View } from 'react-native';
 
-import { Action, addDays, ConflictAlert, ConflictStatus, DateKey, Guard, Impact, monthlyReflection, Resolution, statusOf } from '../engine';
+import { Action, addDays, ConflictAlert, ConflictStatus, DateKey, Guard, Impact, monthlyReflection, predictCycle, predictedPeriod, Resolution, statusOf } from '../engine';
 import { AlertMark, Button, Card, Chip, Decorations, Input, MascotSays, Notice, PillHeading, Ribbon, Text } from './components';
 import { dayTitle, gradeLabel, shortDate, titleOf } from './format';
-import { FUNNY_TEMPLATES, PARTNER_TEMPLATES, SERIOUS_TEMPLATES } from './partnerTemplates';
+import { FUNNY_TEMPLATES, SERIOUS_TEMPLATES } from './partnerTemplates';
 import { radius, useColors } from './theme';
 import type { Karenda } from './useKarenda';
 import { SHOWN_DAYS } from './useUpcomingAlerts';
@@ -15,7 +15,8 @@ type Props = { k: Karenda; today: DateKey; alerts: ConflictAlert[]; actionsOf: G
 export function AlertsScreen({ k, today, alerts, actionsOf }: Props) {
   const colors = useColors();
   const [mode, setMode] = useState<'funny' | 'serious'>('funny');
-  const templates = mode === 'funny' ? FUNNY_TEMPLATES : SERIOUS_TEMPLATES;
+  const dates = nextPeriodTemplate(k, today);
+  const templates = mode === 'funny' ? FUNNY_TEMPLATES : dates ? [dates, ...SERIOUS_TEMPLATES] : SERIOUS_TEMPLATES;
   const [template, setTemplate] = useState(FUNNY_TEMPLATES[0][0]);
   // null の間は見本の文のまま。書き換えたら、その文を送る
   const [edited, setEdited] = useState<string | null>(null);
@@ -125,7 +126,7 @@ export function AlertsScreen({ k, today, alerts, actionsOf }: Props) {
             const result = await Share.share({ message: text }).catch(() => null);
             // どの見本を使ったかだけ数える。文そのものは残さない
             if (result?.action === Share.sharedAction) {
-              k.track('partner_message_sent', { template: edited === null ? (PARTNER_TEMPLATES.find(([body]) => body === template)?.[1] ?? '') : '書き換え' });
+              k.track('partner_message_sent', { template: edited === null ? (templates.find(([body]) => body === template)?.[1] ?? '') : '書き換え' });
             }
           }}
         />
@@ -137,6 +138,19 @@ export function AlertsScreen({ k, today, alerts, actionsOf }: Props) {
       <ReflectionCard k={k} today={today} />
     </ScrollView>
   );
+}
+
+/** 次の生理の目安の日付を入れた見本。記録が無い時と、かくしている時は出さない */
+function nextPeriodTemplate(k: Karenda, today: DateKey): [string, string] | null {
+  const prediction = k.hideMode ? null : predictCycle(k.starts, k.notes);
+  if (!prediction) return null;
+  let n = 1;
+  while (predictedPeriod(prediction, n).latest < today) n++;
+  const { earliest, latest } = predictedPeriod(prediction, n);
+  return [
+    `次の生理は${dayTitle(earliest)}〜${dayTitle(latest)}ごろになりそうです（アプリの目安）。\nそのころの予定は、ゆっくりめにしてもらえると助かります。`,
+    '次の生理の目安',
+  ];
 }
 
 const MODES: ['funny' | 'serious', string][] = [
