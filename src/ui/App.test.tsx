@@ -39,6 +39,16 @@ describe('first run', () => {
     expect(notifier.requestAccess).toHaveBeenCalled();
   });
 
+  it('shows a period that is still to come when the recorded start is over a month old', async () => {
+    await setup({ onboarded: false, starts: [] });
+    await fireEvent.press(await screen.findByText('はじめる'));
+    await fireEvent.press(screen.getByText('次へ'));
+    await fireEvent.changeText(screen.getByLabelText('生理が始まった日'), '2026-09-01');
+    await fireEvent.press(screen.getByText('この日を記録する'));
+    // 1回目の予測（9/27〜10/1）は、今日 10-24 にはもう過ぎている
+    expect(await screen.findByText(/^次の生理は10\/2\d〜/)).toBeTruthy();
+  });
+
   it('finishes without the calendar, and lets the user turn it on later in settings', async () => {
     const { calendar, notifier, db } = await setup({ onboarded: false, starts: [] });
     await fireEvent.press(await screen.findByText('はじめる'));
