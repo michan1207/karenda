@@ -100,6 +100,7 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
   const alertFor = (eventId: string) =>
     guard.alerts.find((alert) => (alert.event.memberIds ?? [alert.eventId]).includes(eventId));
   const isRecorded = k.starts.includes(selected);
+  const usedShift = (k.notes.shift?.length ?? 0) > 0 || (k.notes.shifted?.size ?? 0) > 0;
   const endChoice = periodEndChoice(selected, k.starts, k.ends, today);
   const askDay = dayToCheck(today, k.checks);
   const phase = periodPhase(selected, guard.zones);
@@ -215,7 +216,8 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
                 <Button kind="secondary" label="ずらした印を外す" onPress={() => k.setShifted(selected, false)} />
               </>
             ) : (
-              <Button kind="secondary" label="薬でずらした生理にする" onPress={() => k.setShifted(selected, true)} />
+              // 初めての人が迷わないよう、月経移動の薬を使ったことがある人にだけ出す
+              usedShift && <Button kind="secondary" label="薬でずらした生理にする" onPress={() => k.setShifted(selected, true)} />
             )}
             <PeriodEndField
               key={`end-${selected}`}

@@ -183,8 +183,21 @@ describe('calendar', () => {
     expect((await loadState(db)).ends).toEqual(new Map());
   });
 
+  it('hides the shift mark from people who never used the shift medicine', async () => {
+    await setup({ starts: [...REGULAR, '2026-10-19'] });
+    await fireEvent.press(await screen.findByLabelText(/^10月19日（月）/));
+    expect(await screen.findByText('この日の記録を消す')).toBeTruthy();
+    expect(screen.queryByText('薬でずらした生理にする')).toBeNull();
+  });
+
   it('marks a recorded start as shifted with medicine, and takes the mark off', async () => {
-    const { db } = await setup({ starts: [...REGULAR, '2026-10-19'] });
+    const { db } = await setup({
+      starts: [...REGULAR, '2026-10-19'],
+      prepare: async (db) => {
+        await startPill(db, '2026-01-01', 'shift');
+        await endPill(db, '2026-01-01', '2026-01-10', 'shift');
+      },
+    });
     await fireEvent.press(await screen.findByLabelText(/^10月19日（月）/));
     await fireEvent.press(screen.getByText('薬でずらした生理にする'));
     expect(await screen.findByText(/薬で時期をずらした生理です/)).toBeTruthy();
