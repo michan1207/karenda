@@ -256,7 +256,7 @@ export function SettingsScreen({ k, today }: Props) {
           {skippedGaps.length > 0 && (
             <Section title="生理が来なかった月">
               <Text style={[styles.help, { color: colors.muted }]}>
-                記録もれではないので、予測に使っています。長くあいた日数は、ふだんの周期に近い長さに分けて計算します。
+                生理が来なかった月があります。1回ぶんあいたものとして予測しています。
               </Text>
               {skippedGaps.map(({ from, to, days }) => (
                 <View key={from} style={styles.summaryRow}>
