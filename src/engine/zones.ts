@@ -1,4 +1,4 @@
-import { CyclePrediction, MAX_PLAUSIBLE, predictedPeriod } from './cycle';
+import { CyclePrediction, firstPredicted, MAX_PLAUSIBLE, predictedPeriod } from './cycle';
 import { addDays, DateKey, diffDays } from './date';
 
 export type ZoneSettings = {
@@ -68,7 +68,7 @@ export function buildZones(
   }
 
   // 来なかった印がある時は、来なかった1回目の予測を描かない
-  for (let n = prediction.skippedNext ? 2 : 1; ; n++) {
+  for (let n = firstPredicted(prediction); ; n++) {
     const { expected, earliest, latest } = predictedPeriod(prediction, n);
     const windowStart = addDays(earliest, -pmsDaysFor(earliest));
     if (windowStart > range.until) break;
