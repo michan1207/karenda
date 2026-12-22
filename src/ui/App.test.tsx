@@ -89,6 +89,7 @@ describe('usage records', () => {
   it('can be turned off in settings', async () => {
     const { db } = await setup();
     await fireEvent.press(await screen.findByText('設定'));
+    await fireEvent.press(screen.getByText('すべての設定を見る（ピル・予測など）'));
     await fireEvent(screen.getByLabelText('使い方をこの端末に記録する'), 'valueChange', false);
     await waitFor(async () => expect(await isMetricsEnabled(db)).toBe(false));
   });

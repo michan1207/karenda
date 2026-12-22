@@ -207,6 +207,7 @@ describe('asking how past events went', () => {
     await waitFor(() => expect(screen.queryByText('予定、どうだった？')).toBeNull());
 
     await fireEvent.press(screen.getByText('設定'));
+    await fireEvent.press(screen.getByText('すべての設定を見る（ピル・予測など）'));
     expect(await screen.findByText('2回の答えから')).toBeTruthy();
     expect(screen.queryByText('飲み会')).toBeNull();
   });
