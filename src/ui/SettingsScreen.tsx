@@ -27,7 +27,7 @@ import { CALENDAR_NOTE, NOTIFY_HOUR, outboundCount, PRIVACY_FACTS, STORED_DATA }
 import { BackupPanel } from './BackupPanel';
 import { PillPanel } from './PillPanel';
 import { BIOMETRIC, Button, Chip, Confirm, Decorations, Input, Notice, PASSCODE, Ribbon, Section, Text } from './components';
-import { dayTitle, fullDate, shortDate } from './format';
+import { dayTitle, fullDate, shortDate, skippedLine } from './format';
 import { radius, useColors } from './theme';
 import type { Karenda } from './useKarenda';
 
@@ -255,14 +255,12 @@ export function SettingsScreen({ k, today }: Props) {
 
           {skippedGaps.length > 0 && (
             <Section title="生理が来なかった月">
-              <Text style={[styles.help, { color: colors.muted }]}>
-                生理が来なかった月があります。1回ぶんあいたものとして予測しています。
-              </Text>
-              {skippedGaps.map(({ from, to, days }) => (
+              {skippedGaps.map(({ from, to, days, used }) => (
                 <View key={from} style={styles.summaryRow}>
                   <Text style={[styles.rowLabel, { color: colors.text }]}>
                     {fullDate(from)}〜{to ? fullDate(to) : '今日'}　{days}日
                   </Text>
+                  <Text style={[styles.help, { color: colors.muted }]}>{skippedLine(used)}</Text>
                   <Button kind="secondary" label="来なかった印を外す" onPress={() => k.setSkipped(from, false)} />
                 </View>
               ))}

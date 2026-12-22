@@ -36,7 +36,7 @@ import { DateField } from './DateField';
 import { DayCell, Legend, MedicineMark } from './DayCell';
 import { AlertMark, Button, Card, Confirm, Decorations, MascotSays, Notice, PillHeading, Ribbon, Text } from './components';
 import { DigestCard } from './DigestCard';
-import { dayTitle, gradeLabel, predictionLines, riskLabel, timeRange, titleOf, WEEKDAYS, zoneLabel } from './format';
+import { dayTitle, gradeLabel, predictionLines, riskLabel, skippedLine, timeRange, titleOf, WEEKDAYS, zoneLabel } from './format';
 import { ManualEventForm } from './ManualEventForm';
 import { mascotLine } from './mascotLines';
 import { MoodNotesCard } from './MoodNotesCard';
@@ -249,7 +249,7 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
         {!longGap ? null : k.notes.skipped.has(longGap.from) ? (
           <>
             <Text style={[styles.detailText, { color: colors.muted }]}>
-              {dayTitle(longGap.from)}のあと、生理が来なかった月があります。1回ぶんあいたものとして予測しています。
+              {dayTitle(longGap.from)}のあと、{skippedLine(longGap.used)}
             </Text>
             <Button kind="secondary" label="来なかった印を外す" onPress={() => k.setSkipped(longGap.from, false)} />
           </>

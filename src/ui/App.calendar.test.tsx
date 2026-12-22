@@ -1,7 +1,7 @@
 import { fakeCalendar, REGULAR, setup } from './testApp';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Linking } from 'react-native';
-import { dismissConsult, endPill, isHideMode, listDailyChecks, listPeriodStarts, loadState, startPill } from '../data';
+import { dismissConsult, endPill, isHideMode, listDailyChecks, listPeriodStarts, loadState, setSkipped, startPill } from '../data';
 import { MASCOT_LINES } from './mascotLines';
 
 describe('calendar', () => {
@@ -473,6 +473,21 @@ describe('records that look irregular', () => {
     expect((await loadState(db)).notes.skipped).toEqual(new Set(['2026-05-29']));
     await fireEvent.press(screen.getByText('来なかった印を外す'));
     expect(await screen.findByText('2026年5月29日〜2026年7月28日　60日（間隔が長すぎる）')).toBeTruthy();
+  });
+
+  it('says a month without a period on the pill is not used now that the pill is stopped', async () => {
+    await setup({
+      starts: IRREGULAR,
+      prepare: async (db) => {
+        await startPill(db, '2026-05-20');
+        await endPill(db, '2026-05-20', '2026-08-01');
+        await setSkipped(db, '2026-05-29', true);
+      },
+    });
+    await fireEvent.press(await screen.findByText('設定'));
+    await fireEvent.press(screen.getByText('すべての設定を見る（ピル・予測など）'));
+    expect(await screen.findByText(/今の予測には使っていません/)).toBeTruthy();
+    expect(screen.queryByText(/1回ぶんあいたものとして予測/)).toBeNull();
   });
 
   it('records on the calendar that no period has come since the last one', async () => {

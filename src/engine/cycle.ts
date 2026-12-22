@@ -89,13 +89,38 @@ function confidenceOf(cyclesUsed: number, spreadDays: number): Confidence {
  */
 const splitSkipped = (days: number, typical: number) => Math.round(days / Math.max(2, Math.round(days / typical)));
 
-export type LongGap = { from: DateKey; /** null なら、まだ次の生理が来ていない */ to: DateKey | null; days: number };
+/** 今の予測に使う間隔の種類。ピルを飲んでいる今は飲んでいる間の間隔だけ、飲んでいない今はふだんの間隔だけ */
+const wantedKind = (notes: CycleNotes) => (takingPill(notes) ? 'pill' : 'natural');
 
-/** from の開始日から次の開始日（無ければ今日）までが、1周期とみなせないほど長ければ返す。薬でずらした間は入れない */
+/** ふだんの長さ。来なかった月をはさんだ間隔に引っぱられないよう、平均でなく中央値（少ないうちは28日） */
+function typicalLength(starts: DateKey[], notes: CycleNotes): number {
+  const sorted = [...new Set(starts)].sort();
+  const usual = sorted
+    .slice(1)
+    .flatMap((to, i) => (gapKind(to, notes) === wantedKind(notes) ? [diffDays(sorted[i], to)] : []))
+    .filter((days) => days >= MIN_PLAUSIBLE && days <= MAX_PLAUSIBLE)
+    .sort((a, b) => a - b);
+  return usual.length < MIN_CYCLES ? DEFAULT_LENGTH : usual[Math.floor((usual.length - 1) / 2)];
+}
+
+/** これより長い間隔には、来なかった印をつけられる。ふだんが短い人は、1回来なくても45日を超えないので早めに出す */
+const skipLimit = (typical: number) => Math.min(MAX_PLAUSIBLE, Math.floor(typical * 1.75));
+
+export type LongGap = {
+  from: DateKey;
+  /** null なら、まだ次の生理が来ていない */
+  to: DateKey | null;
+  days: number;
+  /** 印をつけると今の予測に使うか。ピルを飲んでいた間（飲んでいる今は、飲む前）の間隔は使わない */
+  used: boolean;
+};
+
+/** from の開始日から次の開始日（無ければ今日）までが、ふだんの1周期とみなせないほど長ければ返す。薬でずらした間は入れない */
 export function longGapAfter(from: DateKey, starts: DateKey[], notes: CycleNotes, today: DateKey): LongGap | null {
   const to = starts.filter((start) => start > from).sort()[0] ?? null;
   const days = diffDays(from, to ?? today);
-  return days > MAX_PLAUSIBLE && !isShifted(to ?? today, notes) ? { from, to, days } : null;
+  if (days <= skipLimit(typicalLength(starts, notes)) || isShifted(to ?? today, notes)) return null;
+  return { from, to, days, used: to === null || gapKind(to, notes) === wantedKind(notes) };
 }
 
 /** その日が長くあいた間にあれば返す（生理が来なかった印をつける入口）。前の生理のすぐあとの日には出さない */
@@ -109,8 +134,7 @@ export function predictCycle(starts: DateKey[], notes: CycleNotes = {}): CyclePr
   const sorted = [...new Set(starts)].sort();
   if (sorted.length === 0) return null;
 
-  // ピルを飲んでいる今は飲んでいる間の間隔だけ、飲んでいない今はふだんの間隔だけで予測する
-  const want = takingPill(notes) ? 'pill' : 'natural';
+  const want = wantedKind(notes);
   const gaps = sorted.slice(1).map((to, i) => ({ from: sorted[i], to, days: diffDays(sorted[i], to), kind: gapKind(to, notes) }));
   const excluded = gaps.flatMap(({ from, to, days, kind }): ExcludedInterval[] => {
     if (kind === 'shifted') return [{ from, to, days, reason: 'shifted' }];
@@ -119,13 +143,12 @@ export function predictCycle(starts: DateKey[], notes: CycleNotes = {}): CyclePr
     if (days > MAX_PLAUSIBLE && !notes.skipped?.has(from)) return [{ from, to, days, reason: 'tooLong' }];
     return [];
   });
-  const wanted = gaps.filter(({ kind, days }) => kind === want && days >= MIN_PLAUSIBLE);
-  const usual = wanted.map(({ days }) => days).filter((days) => days <= MAX_PLAUSIBLE);
-  const typical = usual.length ? usual.reduce((sum, days) => sum + days, 0) / usual.length : DEFAULT_LENGTH;
-  const lengths = wanted
+  const typical = typicalLength(sorted, notes);
+  const lengths = gaps
+    .filter(({ kind, days }) => kind === want && days >= MIN_PLAUSIBLE)
     .flatMap(({ from, days }) => {
-      if (days <= MAX_PLAUSIBLE) return [days];
-      return notes.skipped?.has(from) ? [splitSkipped(days, typical)] : [];
+      if (notes.skipped?.has(from) && days > skipLimit(typical)) return [splitSkipped(days, typical)];
+      return days <= MAX_PLAUSIBLE ? [days] : [];
     })
     .slice(-RECENT_CYCLES);
   const lastStart = sorted[sorted.length - 1];
