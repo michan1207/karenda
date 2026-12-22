@@ -107,6 +107,7 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
   const canRecordToday = !hidden && (!lastStart || addDays(lastStart, 14) < today);
   const endChoice = periodEndChoice(selected, k.starts, k.ends, today);
   const longGap = hidden ? null : longGapOn(selected, k.starts, k.notes, today);
+  const inSkipped = longGap !== null && k.notes.skipped.has(longGap.from);
   const askDay = dayToCheck(today, k.checks);
   const phase = periodPhase(selected, guard.zones);
   const selectedZone = guard.zones.get(selected);
@@ -246,7 +247,7 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
         ) : selected <= today ? (
           <Button label="生理開始日として記録" onPress={() => k.addStart(selected)} />
         ) : null}
-        {!longGap ? null : k.notes.skipped.has(longGap.from) ? (
+        {!longGap ? null : inSkipped ? (
           <>
             <Text style={[styles.detailText, { color: colors.muted }]}>
               {dayTitle(longGap.from)}のあと、{skippedLine(longGap.used)}
@@ -263,7 +264,7 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
         )}
         {hidden || !endChoice ? null : endChoice.recorded ? (
           <Button kind="secondary" label="終わりの日の記録を消す" onPress={() => k.setPeriodEnd(endChoice.start, null)} />
-        ) : (
+        ) : inSkipped ? null : (
           <Button kind="secondary" label="生理の終わりとして記録" onPress={() => k.setPeriodEnd(endChoice.start, selected)} />
         )}
         {selectedEvents.length === 0 ? (
