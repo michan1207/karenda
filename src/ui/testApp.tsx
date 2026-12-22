@@ -26,6 +26,8 @@ jest.mock('expo-file-system', () => ({}));
 jest.mock('expo-sharing', () => ({}));
 jest.mock('expo-document-picker', () => ({}));
 jest.mock('expo-local-authentication', () => ({}));
+// ウィジェットの部品は読み込みが重く、テストでは渡した中身だけを見る
+jest.mock('../widgets/NextPeriodWidget', () => ({ NextPeriodWidget: { updateTimeline: jest.fn() } }));
 // 時刻を回して選ぶ部品の代わりに、「14:00」と打てる欄にする
 jest.mock('@react-native-community/datetimepicker', () => {
   const { createElement } = jest.requireActual<typeof import('react')>('react');

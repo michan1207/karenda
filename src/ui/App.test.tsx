@@ -207,3 +207,15 @@ it('explains when the data cannot be loaded', async () => {
   );
   expect(await screen.findByText('データを読み込めませんでした。アプリを開き直してください。')).toBeTruthy();
 });
+
+describe('home screen widget', () => {
+  it('passes 14 days of countdown to the widget', async () => {
+    const { NextPeriodWidget } = jest.requireMock('../widgets/NextPeriodWidget');
+    NextPeriodWidget.updateTimeline.mockClear();
+    await setup();
+    await waitFor(() => expect(NextPeriodWidget.updateTimeline).toHaveBeenCalled());
+    const entries = NextPeriodWidget.updateTimeline.mock.calls.at(-1)[0];
+    expect(entries).toHaveLength(14);
+    expect(entries[0].props.title).toBe('次の生理まで');
+  });
+});

@@ -17,3 +17,4 @@ export * from './pms';
 export * from './reflection';
 export * from './review';
 export * from './series';
+export * from './widget';
