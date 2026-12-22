@@ -16,9 +16,15 @@ export type PillPeriod = { start: DateKey; end: DateKey | null };
 
 /**
  * 開始日についての補足。shifted は薬で時期をずらした印をつけた生理の開始日、pill はピルを飲んでいた期間、
- * shift は月経移動の薬を飲んだ期間。どれも、ふだんの周期とは分けて扱う
+ * shift は月経移動の薬を飲んだ期間。どれも、ふだんの周期とは分けて扱う。
+ * skipped は「このあと、生理が来なかった月がある」印をつけた開始日（記録漏れではない）
  */
-export type CycleNotes = { shifted?: ReadonlySet<DateKey>; pill?: readonly PillPeriod[]; shift?: readonly PillPeriod[] };
+export type CycleNotes = {
+  shifted?: ReadonlySet<DateKey>;
+  skipped?: ReadonlySet<DateKey>;
+  pill?: readonly PillPeriod[];
+  shift?: readonly PillPeriod[];
+};
 
 /** 月経移動の薬をやめた日から、この日数のうちに始まった生理を、ずらした生理とみなす */
 export const SHIFT_AFTER_DAYS = 10;
@@ -57,6 +63,8 @@ export type CyclePrediction = {
   /** 周期が3つそろうまでは、28日±2日を仮定する */
   provisional: boolean;
   confidence: Confidence;
+  /** 最後の開始日のあと、生理が来なかった印がある。1回目の予測は来なかったものとして描かない */
+  skippedNext?: boolean;
 };
 
 export const RECENT_CYCLES = 6;
@@ -74,6 +82,29 @@ function confidenceOf(cyclesUsed: number, spreadDays: number): Confidence {
   return 'low';
 }
 
+/**
+ * 来なかった月をはさんだ間隔を、ふだんの長さに近い回数で割った1回ぶんの日数（ふだん28日で60日あいたら30日）。
+ * そのままの日数を平均に入れると、1回来なかっただけで予測の幅が何週間にも広がるため。
+ * shortcut: いつも46日以上あく人も、約28日ごとに来るはずとして割る。毎回長い人から合わないと言われたら、そのままの日数を使う
+ */
+const splitSkipped = (days: number, typical: number) => Math.round(days / Math.max(2, Math.round(days / typical)));
+
+export type LongGap = { from: DateKey; /** null なら、まだ次の生理が来ていない */ to: DateKey | null; days: number };
+
+/** from の開始日から次の開始日（無ければ今日）までが、1周期とみなせないほど長ければ返す。薬でずらした間は入れない */
+export function longGapAfter(from: DateKey, starts: DateKey[], notes: CycleNotes, today: DateKey): LongGap | null {
+  const to = starts.filter((start) => start > from).sort()[0] ?? null;
+  const days = diffDays(from, to ?? today);
+  return days > MAX_PLAUSIBLE && !isShifted(to ?? today, notes) ? { from, to, days } : null;
+}
+
+/** その日が長くあいた間にあれば返す（生理が来なかった印をつける入口）。前の生理のすぐあとの日には出さない */
+export function longGapOn(day: DateKey, starts: DateKey[], notes: CycleNotes, today: DateKey): LongGap | null {
+  const from = starts.filter((start) => start <= day).sort().at(-1);
+  if (!from || day > today || diffDays(from, day) < MIN_PLAUSIBLE) return null;
+  return longGapAfter(from, starts, notes, today);
+}
+
 export function predictCycle(starts: DateKey[], notes: CycleNotes = {}): CyclePrediction | null {
   const sorted = [...new Set(starts)].sort();
   if (sorted.length === 0) return null;
@@ -85,15 +116,20 @@ export function predictCycle(starts: DateKey[], notes: CycleNotes = {}): CyclePr
     if (kind === 'shifted') return [{ from, to, days, reason: 'shifted' }];
     if (kind !== want) return [{ from, to, days, reason: kind === 'pill' ? 'pill' : 'offPill' }];
     if (days < MIN_PLAUSIBLE) return [{ from, to, days, reason: 'tooShort' }];
-    if (days > MAX_PLAUSIBLE) return [{ from, to, days, reason: 'tooLong' }];
+    if (days > MAX_PLAUSIBLE && !notes.skipped?.has(from)) return [{ from, to, days, reason: 'tooLong' }];
     return [];
   });
-  const lengths = gaps
-    .filter(({ kind }) => kind === want)
-    .map(({ days }) => days)
-    .filter((days) => days >= MIN_PLAUSIBLE && days <= MAX_PLAUSIBLE)
+  const wanted = gaps.filter(({ kind, days }) => kind === want && days >= MIN_PLAUSIBLE);
+  const usual = wanted.map(({ days }) => days).filter((days) => days <= MAX_PLAUSIBLE);
+  const typical = usual.length ? usual.reduce((sum, days) => sum + days, 0) / usual.length : DEFAULT_LENGTH;
+  const lengths = wanted
+    .flatMap(({ from, days }) => {
+      if (days <= MAX_PLAUSIBLE) return [days];
+      return notes.skipped?.has(from) ? [splitSkipped(days, typical)] : [];
+    })
     .slice(-RECENT_CYCLES);
   const lastStart = sorted[sorted.length - 1];
+  const skippedNext = notes.skipped?.has(lastStart) || undefined;
 
   if (lengths.length < MIN_CYCLES) {
     return {
@@ -104,6 +140,7 @@ export function predictCycle(starts: DateKey[], notes: CycleNotes = {}): CyclePr
       excluded,
       provisional: true,
       confidence: 'low',
+      skippedNext,
     };
   }
 
@@ -118,6 +155,7 @@ export function predictCycle(starts: DateKey[], notes: CycleNotes = {}): CyclePr
     excluded,
     provisional: false,
     confidence: confidenceOf(lengths.length, spread * 2),
+    skippedNext,
   };
 }
 

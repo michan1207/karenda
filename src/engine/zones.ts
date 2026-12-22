@@ -67,7 +67,8 @@ export function buildZones(
     }
   }
 
-  for (let n = 1; ; n++) {
+  // 来なかった印がある時は、来なかった1回目の予測を描かない
+  for (let n = prediction.skippedNext ? 2 : 1; ; n++) {
     const { expected, earliest, latest } = predictedPeriod(prediction, n);
     const windowStart = addDays(earliest, -pmsDaysFor(earliest));
     if (windowStart > range.until) break;
@@ -87,7 +88,7 @@ export function buildZones(
 
   // 遅れている間。予測どおりの日（periodDay つき）は上で塗ったものを残し、次の PMS より優先する
   const { latest } = predictedPeriod(prediction, 1);
-  if (today && today > latest) {
+  if (today && today > latest && !prediction.skippedNext) {
     for (let i = 1; i <= LATE_DAYS; i++) setHeavy(addDays(latest, i), { zone: 'heavy', predicted: true });
   }
 

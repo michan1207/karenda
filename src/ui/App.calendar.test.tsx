@@ -461,6 +461,30 @@ describe('records that look irregular', () => {
     expect(screen.getByText('9月4日（金）〜')).toBeTruthy();
   });
 
+  it('takes a month without a period into the prediction from settings, and takes the mark off', async () => {
+    const { db } = await setup({ starts: IRREGULAR });
+    await fireEvent.press(await screen.findByText('設定'));
+    await fireEvent.press(screen.getByText('すべての設定を見る（ピル・予測など）'));
+    // 短すぎる間隔には出さないので、ボタンは1つだけ
+    await fireEvent.press(screen.getByText('この間、生理は来なかった'));
+    expect(await screen.findByText('2026年5月29日〜2026年7月28日　60日')).toBeTruthy();
+    expect(screen.getByText(/1件を予測の計算から外しました（間隔が短すぎる）/)).toBeTruthy();
+    expect((await loadState(db)).notes.skipped).toEqual(new Set(['2026-05-29']));
+    await fireEvent.press(screen.getByText('来なかった印を外す'));
+    expect(await screen.findByText('2026年5月29日〜2026年7月28日　60日（間隔が長すぎる）')).toBeTruthy();
+  });
+
+  it('records on the calendar that no period has come since the last one', async () => {
+    // 今日は 2026-10-24。前の開始日から54日
+    const { db } = await setup({ starts: ['2026-08-31'] });
+    expect(await screen.findByText(/8月31日（月）から54日、生理の記録がありません/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('この間、生理は来なかった'));
+    expect(await screen.findByText(/生理が来なかった月があります/)).toBeTruthy();
+    expect((await loadState(db)).notes.skipped).toEqual(new Set(['2026-08-31']));
+    await fireEvent.press(screen.getByLabelText('生理の表示をかくす'));
+    await waitFor(() => expect(screen.queryByText('来なかった印を外す')).toBeNull());
+  });
+
   it('has no such section when nothing was left out', async () => {
     await setup();
     await fireEvent.press(await screen.findByText('設定'));

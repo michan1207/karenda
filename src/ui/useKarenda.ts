@@ -30,6 +30,7 @@ import {
   saveDailyCheck,
   setPeriodEnd as savePeriodEnd,
   setShifted as saveShifted,
+  setSkipped as saveSkipped,
   startPill as saveStartPill,
   endPill as saveEndPill,
   removePill as deletePill,
@@ -110,6 +111,8 @@ export type Karenda = StoredState & {
   setPeriodEnd(start: DateKey, end: DateKey | null): Promise<void>;
   /** 薬（ピルなど）で時期をずらした生理の印をつける・外す */
   setShifted(start: DateKey, shifted: boolean): Promise<void>;
+  /** その開始日のあと、生理が来なかった月がある印をつける・外す */
+  setSkipped(start: DateKey, skipped: boolean): Promise<void>;
   /** ピル（kind 'shift' なら月経移動の薬）を飲みはじめた日・やめた日を残す。消すと期間ごと消える */
   startPill(start: DateKey, kind?: MedicineKind): Promise<void>;
   endPill(start: DateKey, end: DateKey | null, kind?: MedicineKind): Promise<void>;
@@ -171,7 +174,7 @@ const INITIAL_STATE: StoredState = {
   resolutions: [],
   starts: [],
   ends: new Map(),
-  notes: { shifted: new Set(), pill: [], shift: [] },
+  notes: { shifted: new Set(), skipped: new Set(), pill: [], shift: [] },
   settings: DEFAULT_ZONE_SETTINGS,
   pms: DEFAULT_PMS,
   accuracy: buildReport([]),
@@ -379,6 +382,7 @@ export function useKarenda({ loadDatabase, calendar, notifier, askReview, files,
     removeStart: (day) => withDb((opened) => removePeriodStart(opened, day)),
     setPeriodEnd: (start, end) => withDb((opened) => savePeriodEnd(opened, start, end)),
     setShifted: (start, shifted) => withDb((opened) => saveShifted(opened, start, shifted)),
+    setSkipped: (start, skipped) => withDb((opened) => saveSkipped(opened, start, skipped)),
     startPill: (start, kind) => withDb((opened) => saveStartPill(opened, start, kind)),
     endPill: (start, end, kind) => withDb((opened) => saveEndPill(opened, start, end, kind)),
     removePill: (start, kind) => withDb((opened) => deletePill(opened, start, kind)),

@@ -12,7 +12,7 @@ export const PRIVACY_FACTS: { label: string; value: string; note: string }[] = [
  * settings は気をつける時期の日数・ロック・隠すモード・通知だけが入る）
  */
 export const STORED_DATA: { table: string; what: string; why: string; backup: boolean }[] = [
-  { table: 'period_starts', what: '生理開始日と終わりの日、薬で時期をずらした印', why: '次の生理と、気をつける時期を予測するため', backup: true },
+  { table: 'period_starts', what: '生理開始日と終わりの日、薬で時期をずらした印、来なかった月の印', why: '次の生理と、気をつける時期を予測するため', backup: true },
   { table: 'pill_periods', what: 'ピルを飲んでいた期間', why: 'その間の生理を、ふだんの周期と分けて予測するため', backup: true },
   { table: 'shift_periods', what: '月経移動の薬を飲んだ期間', why: 'その後の生理を、予測の平均に入れないため', backup: true },
   { table: 'settings', what: '設定（気をつける時期の日数、通知、ロック、隠すモードなど）', why: 'アプリの動きをあなたに合わせるため', backup: true },

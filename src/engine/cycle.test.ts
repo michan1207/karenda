@@ -1,4 +1,4 @@
-import { afterShiftMedicine, cycleSummary, nearestPeriod, predictCycle, predictedPeriod } from './cycle';
+import { afterShiftMedicine, longGapOn, cycleSummary, nearestPeriod, predictCycle, predictedPeriod } from './cycle';
 import { diffDays } from './date';
 
 describe('predictCycle', () => {
@@ -102,6 +102,39 @@ describe('predictCycle', () => {
     expect(p.excluded).toEqual([{ from: '2026-02-26', to: '2026-04-05', days: 38, reason: 'shifted' }]);
     expect(p).toMatchObject({ averageLength: 28, spread: 1, cyclesUsed: 4, lastStart: '2026-05-31' });
     expect(predictCycle(starts)).toMatchObject({ averageLength: 30, cyclesUsed: 5 });
+  });
+});
+
+describe('a month without a period', () => {
+  // 28, 28, 60, 28 days
+  const starts = ['2026-01-01', '2026-01-29', '2026-02-26', '2026-04-27', '2026-05-25'];
+  const skipped = new Set(['2026-02-26']);
+
+  it('uses the long gap as two usual cycles instead of leaving it out', () => {
+    expect(predictCycle(starts)).toMatchObject({ cyclesUsed: 3, averageLength: 28 });
+    const p = predictCycle(starts, { skipped })!;
+    // (28 + 28 + 30 + 28) / 4 = 28.5
+    expect(p).toMatchObject({ cyclesUsed: 4, averageLength: 29, spread: 1, excluded: [] });
+    expect(p.skippedNext).toBeUndefined();
+  });
+
+  it('ignores the mark when the gap is a usual length or was shifted with medicine', () => {
+    expect(predictCycle(starts, { skipped: new Set(['2026-01-01']) })).toEqual(predictCycle(starts));
+    const p = predictCycle(starts, { skipped, shifted: new Set(['2026-04-27']) })!;
+    expect(p.excluded.map((gap) => gap.reason)).toEqual(['shifted']);
+  });
+
+  it('finds the long gap a day is in, up to today when no period has come yet', () => {
+    const on = (day: string, today = '2026-07-20') => longGapOn(day, starts, {}, today);
+    expect(on('2026-03-28')).toEqual({ from: '2026-02-26', to: '2026-04-27', days: 60 });
+    expect(on('2026-07-20')).toEqual({ from: '2026-05-25', to: null, days: 56 });
+    // 前の生理のすぐあと・ふつうの間隔・これからの日・45日まで・最初の記録より前には出さない
+    expect(on('2026-03-01')).toBeNull();
+    expect(on('2026-02-20')).toBeNull();
+    expect(on('2026-07-21')).toBeNull();
+    expect(on('2026-07-09', '2026-07-09')).toBeNull();
+    expect(on('2025-12-01')).toBeNull();
+    expect(longGapOn('2026-07-20', starts, { shift: [{ start: '2026-06-01', end: null }] }, '2026-07-20')).toBeNull();
   });
 });
 

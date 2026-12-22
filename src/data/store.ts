@@ -65,6 +65,17 @@ export async function setShifted(db: Database, start: DateKey, shifted: boolean)
   });
 }
 
+/** このあと生理が来なかった月がある開始日 */
+export async function listSkippedStarts(db: Database): Promise<Set<DateKey>> {
+  const rows = await db.getAllAsync<{ start: string }>('SELECT start FROM period_starts WHERE skipped = 1');
+  return new Set(rows.map((row) => row.start));
+}
+
+/** その開始日のあと、生理が来なかった月がある印をつける・外す */
+export async function setSkipped(db: Database, start: DateKey, skipped: boolean): Promise<void> {
+  await db.runAsync('UPDATE period_starts SET skipped = ? WHERE start = ?', skipped ? 1 : 0, start);
+}
+
 /** pill: ピルを飲んでいた期間 / shift: 月経移動の薬を飲んだ期間。同じ形の別の表に残す */
 export type MedicineKind = 'pill' | 'shift';
 const MEDICINE_TABLE: Record<MedicineKind, string> = { pill: 'pill_periods', shift: 'shift_periods' };
@@ -418,8 +429,8 @@ export type StoredState = {
   starts: DateKey[];
   /** 記録した生理の終わりの日（開始日→終わりの日） */
   ends: Map<DateKey, DateKey>;
-  /** 開始日の補足（薬でずらした生理・ピルを飲んでいた期間）。ふだんの周期と分けて予測する */
-  notes: { shifted: ReadonlySet<DateKey>; pill: PillPeriod[]; shift: PillPeriod[] };
+  /** 開始日の補足（薬でずらした生理・来なかった月・ピルを飲んでいた期間）。予測で分けて扱う */
+  notes: { shifted: ReadonlySet<DateKey>; skipped: ReadonlySet<DateKey>; pill: PillPeriod[]; shift: PillPeriod[] };
   /** 予測の帯に使う設定。PMS の日数は pms のもの（設定画面の手動の日数は pms.daysBefore で読む） */
   settings: ZoneSettings;
   /** PMS を生理予定日の何日前からにするかと、その根拠 */
@@ -470,7 +481,7 @@ export async function loadState(db: Database, now: Date = new Date()): Promise<S
   const shifted = await listShiftedStarts(db);
   const pill = await listPillPeriods(db);
   const shift = await listPillPeriods(db, 'shift');
-  const notes = { shifted, pill, shift };
+  const notes = { shifted, skipped: await listSkippedStarts(db), pill, shift };
   const answers = withDailyChecks(await listReviewAnswers(db), checks, { starts, ends, heavyDays: settings.heavyDays });
   // ずらした生理の前は、ふだんの PMS の時期とは限らないので推定に使わない
   const pms = nextPmsEstimate(current, answers, starts.filter((start) => !isShifted(start, notes)), toDateKey(now));
@@ -506,7 +517,7 @@ export async function loadState(db: Database, now: Date = new Date()): Promise<S
 }
 
 /** 書き出しの形の版。表の版（SCHEMA_VERSION）とは別に、書き出しの形を変えた時だけ上げる。これを持たない前のファイルは 0 */
-export const EXPORT_VERSION = 7;
+export const EXPORT_VERSION = 8;
 
 /** このアプリだけの予定。id は、戻した時に「どうだった？」の答えを付け直すために使う */
 export type ExportedManualEvent = {
@@ -533,6 +544,8 @@ export type ExportedData = {
   periodEnds: { start: DateKey; end: DateKey }[];
   /** 薬でずらした生理の開始日。版3までのファイルには無い */
   shiftedStarts: DateKey[];
+  /** このあと生理が来なかった月がある開始日。版7までのファイルには無い */
+  skippedStarts: DateKey[];
   /** ピルを飲んでいた期間。版4までのファイルには無い */
   pillPeriods: PillPeriod[];
   /** 月経移動の薬を飲んだ期間。版5までのファイルには無い */
@@ -559,6 +572,7 @@ export async function exportData(db: Database, now: Date = new Date()): Promise<
     periodStarts: await listPeriodStarts(db),
     periodEnds: [...(await listPeriodEnds(db))].map(([start, end]) => ({ start, end })),
     shiftedStarts: [...(await listShiftedStarts(db))].sort(),
+    skippedStarts: [...(await listSkippedStarts(db))].sort(),
     pillPeriods: await listPillPeriods(db),
     shiftPeriods: await listPillPeriods(db, 'shift'),
     zoneSettings: await getZoneSettings(db),
@@ -664,8 +678,12 @@ export function readExport(text: string): ReadExport {
   const periodEnds = isWhole(version, 2) ? raw.periodEnds : [];
   const dailyChecks = isWhole(version, 3) ? raw.dailyChecks : [];
   const shiftedStarts = isWhole(version, 4) ? raw.shiftedStarts : [];
+  const skippedStarts = isWhole(version, 8) ? raw.skippedStarts : [];
   const pillPeriods = isWhole(version, 5) ? raw.pillPeriods : [];
   const shiftPeriods = isWhole(version, 6) ? raw.shiftPeriods : [];
+  // 印は、ファイルの中にある開始日にだけつく
+  const isMarks = (value: unknown): value is DateKey[] =>
+    Array.isArray(value) && value.every((start) => isDay(start) && isWords(periodStarts) && periodStarts.includes(start));
   const isPeriod = ({ start, end }: Record<string, unknown>) => isDay(start) && (end === null || (isDay(end) && end >= start));
   if (
     !isWhole(version) ||
@@ -680,8 +698,8 @@ export function readExport(text: string): ReadExport {
     !isListOf<ExportedReview>(extra.reviews, isReview) ||
     !isListOf<PredictionRecord>(extra.predictionRecords, isPrediction) ||
     !isListOf<DailyCheck>(dailyChecks, isDailyCheck) ||
-    !Array.isArray(shiftedStarts) ||
-    !shiftedStarts.every((start) => isDay(start) && periodStarts.includes(start)) ||
+    !isMarks(shiftedStarts) ||
+    !isMarks(skippedStarts) ||
     !isListOf<PillPeriod>(pillPeriods, isPeriod) ||
     !isListOf<PillPeriod>(shiftPeriods, isPeriod) ||
     !isListOf<{ start: DateKey; end: DateKey }>(periodEnds, (e) => isDay(e.start) && isDay(e.end) && periodStarts.includes(e.start)) ||
@@ -710,6 +728,7 @@ export function readExport(text: string): ReadExport {
       periodStarts,
       periodEnds,
       shiftedStarts,
+      skippedStarts,
       pillPeriods,
       shiftPeriods,
       zoneSettings: settings,
@@ -753,6 +772,7 @@ export async function restoreData(db: Database, data: ExportedData, mode: Restor
     }
     // 印は足すだけ（keepMine でも、この端末の印は外さない）
     for (const start of data.shiftedStarts) await db.runAsync('UPDATE period_starts SET shifted = 1 WHERE start = ?', start);
+    for (const start of data.skippedStarts) await setSkipped(db, start, true);
     // 同じ日に始まる期間がこの端末にあれば、keepMine は今のもの、ほかはファイルのもの
     for (const [table, periods] of [['pill_periods', data.pillPeriods], ['shift_periods', data.shiftPeriods]] as const) {
       for (const { start, end } of periods) {

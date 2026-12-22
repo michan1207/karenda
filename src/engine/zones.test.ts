@@ -161,3 +161,19 @@ describe('periodEndRange', () => {
     expect(periodEndRange('2026-09-28', starts, '2026-09-28')).toBeNull();
   });
 });
+
+describe('a month without a period since the last start', () => {
+  it('drops the missed prediction and the late days, and keeps the next prediction', () => {
+    const starts = ['2026-08-31'];
+    const range = { from: '2026-08-31', until: '2026-10-31' };
+    const zonesWith = (skipped: string[]) =>
+      buildZones(predictCycle(starts, { skipped: new Set(skipped) })!, range, undefined, starts, '2026-10-20');
+    // 1回目の予測は 09-28、2回目は 10-26
+    expect(zonesWith([]).get('2026-09-28')?.zone).toBe('heavy');
+    expect(zonesWith([]).get('2026-10-10')?.zone).toBe('heavy');
+    const zones = zonesWith(starts);
+    expect(zones.has('2026-09-28')).toBe(false);
+    expect(zones.has('2026-10-10')).toBe(false);
+    expect(zones.get('2026-10-26')?.zone).toBe('heavy');
+  });
+});

@@ -17,6 +17,7 @@ import {
   monthlyDigest,
   Guard,
   isInMonth,
+  longGapOn,
   monthGrid,
   nearestPeriod,
   periodEndChoice,
@@ -105,6 +106,7 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
   const lastStart = k.starts.filter((day) => day <= today).sort().at(-1);
   const canRecordToday = !hidden && (!lastStart || addDays(lastStart, 14) < today);
   const endChoice = periodEndChoice(selected, k.starts, k.ends, today);
+  const longGap = hidden ? null : longGapOn(selected, k.starts, k.notes, today);
   const askDay = dayToCheck(today, k.checks);
   const phase = periodPhase(selected, guard.zones);
   const selectedZone = guard.zones.get(selected);
@@ -244,6 +246,21 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
         ) : selected <= today ? (
           <Button label="生理開始日として記録" onPress={() => k.addStart(selected)} />
         ) : null}
+        {!longGap ? null : k.notes.skipped.has(longGap.from) ? (
+          <>
+            <Text style={[styles.detailText, { color: colors.muted }]}>
+              {dayTitle(longGap.from)}のあと、生理が来なかった月があります。1回ぶんあいたものとして予測しています。
+            </Text>
+            <Button kind="secondary" label="来なかった印を外す" onPress={() => k.setSkipped(longGap.from, false)} />
+          </>
+        ) : (
+          <>
+            <Text style={[styles.detailText, { color: colors.muted }]}>
+              {dayTitle(longGap.from)}から{longGap.days}日、生理の記録がありません。記録もれなら、始まった日を選んで記録できます。
+            </Text>
+            <Button kind="secondary" label="この間、生理は来なかった" onPress={() => k.setSkipped(longGap.from, true)} />
+          </>
+        )}
         {hidden || !endChoice ? null : endChoice.recorded ? (
           <Button kind="secondary" label="終わりの日の記録を消す" onPress={() => k.setPeriodEnd(endChoice.start, null)} />
         ) : (

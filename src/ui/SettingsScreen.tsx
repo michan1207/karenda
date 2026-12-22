@@ -12,6 +12,7 @@ import {
   ExcludedInterval,
   LEAD_DAYS,
   LEARN_AFTER,
+  longGapAfter,
   MAX_PER_ALERT,
   MAX_PLAUSIBLE,
   MIN_PLAUSIBLE,
@@ -37,6 +38,7 @@ export function SettingsScreen({ k, today }: Props) {
   const learned = k.titleWeights.filter((entry) => entry.weight);
   const { n, meanAbsErrorDays: mean, within1DayRate: rate, latest, trial } = k.accuracy;
   const excluded = predictCycle(k.starts, k.notes)?.excluded ?? [];
+  const skippedGaps = [...k.notes.skipped].sort().flatMap((from) => longGapAfter(from, k.starts, k.notes, today) ?? []);
   const summary = cycleSummary(k.starts, k.notes, k.ends);
   // ずらした生理は、ふだんの周期より何日長かった（短かった）か
   const shiftedGap = summary.shifted && summary.natural ? summary.shifted.average - summary.natural.average : null;
@@ -153,7 +155,7 @@ export function SettingsScreen({ k, today }: Props) {
             )}
             <Text style={[styles.help, { color: colors.muted }]}>
               これまでの記録全部からのまとめです（予測は最近の{RECENT_CYCLES}回から）。{MIN_PLAUSIBLE}日より短い・{MAX_PLAUSIBLE}
-              日より長い間隔は、記録の抜けかもしれないので入れていません。薬でずらした生理には、月経移動の薬のあとの生理も入ります。
+              日より長い間隔は、記録の抜けや来なかった月かもしれないので入れていません。薬でずらした生理には、月経移動の薬のあとの生理も入ります。
             </Text>
           </Section>
 
@@ -236,12 +238,33 @@ export function SettingsScreen({ k, today }: Props) {
                 ）。記録は消えていません。
               </Text>
               <Text style={[styles.help, { color: colors.muted }]}>
-                外すのは、{MIN_PLAUSIBLE}日より短い・{MAX_PLAUSIBLE}日より長い間隔（記録の抜けや重なりかもしれません）と、薬でずらした生理までの間隔です。ピルを飲んでいる間は、分けて予測します。
+                外すのは、{MIN_PLAUSIBLE}日より短い・{MAX_PLAUSIBLE}日より長い間隔（記録の抜けや重なりかもしれません）と、薬でずらした生理までの間隔です。本当に生理が来なかった時は、ボタンを押すと予測に使います。ピルを飲んでいる間は、分けて予測します。
               </Text>
               {excluded.map((gap) => (
-                <Text key={gap.from} style={[styles.rowLabel, { color: colors.text }]}>
-                  {fullDate(gap.from)}〜{fullDate(gap.to)}　{gap.days}日（{reasonName(gap.reason)}）
-                </Text>
+                <View key={gap.from} style={styles.summaryRow}>
+                  <Text style={[styles.rowLabel, { color: colors.text }]}>
+                    {fullDate(gap.from)}〜{fullDate(gap.to)}　{gap.days}日（{reasonName(gap.reason)}）
+                  </Text>
+                  {gap.reason === 'tooLong' && (
+                    <Button kind="secondary" label="この間、生理は来なかった" onPress={() => k.setSkipped(gap.from, true)} />
+                  )}
+                </View>
+              ))}
+            </Section>
+          )}
+
+          {skippedGaps.length > 0 && (
+            <Section title="生理が来なかった月">
+              <Text style={[styles.help, { color: colors.muted }]}>
+                記録もれではないので、予測に使っています。長くあいた日数は、ふだんの周期に近い長さに分けて計算します。
+              </Text>
+              {skippedGaps.map(({ from, to, days }) => (
+                <View key={from} style={styles.summaryRow}>
+                  <Text style={[styles.rowLabel, { color: colors.text }]}>
+                    {fullDate(from)}〜{to ? fullDate(to) : '今日'}　{days}日
+                  </Text>
+                  <Button kind="secondary" label="来なかった印を外す" onPress={() => k.setSkipped(from, false)} />
+                </View>
               ))}
             </Section>
           )}

@@ -42,6 +42,7 @@ import {
   setKeywords,
   setPeriodEnd,
   setShifted,
+  setSkipped,
   listShiftedStarts,
   startPill,
   endPill,
@@ -571,6 +572,19 @@ describe('prediction records', () => {
     expect(await listShiftedStarts(db)).toEqual(new Set());
   });
 
+  it('keeps the mark of a month without a period through a backup, and reads files made before it', async () => {
+    for (const start of ['2026-07-01', '2026-08-30']) await addPeriodStart(db, start);
+    await setSkipped(db, '2026-07-01', true);
+    const data = await exportData(db);
+    expect(data.skippedStarts).toEqual(['2026-07-01']);
+    await setSkipped(db, '2026-07-01', false);
+    await restoreData(db, data, 'keepMine');
+    expect((await loadState(db)).notes.skipped).toEqual(new Set(['2026-07-01']));
+    const old = JSON.stringify({ ...data, exportVersion: 7, skippedStarts: undefined });
+    expect(readExport(old)).toMatchObject({ ok: true, data: { skippedStarts: [] } });
+    expect(readExport(JSON.stringify({ ...data, skippedStarts: ['2026-07-02'] }))).toEqual({ ok: false, reason: 'broken' });
+  });
+
   it('keeps the shifted mark through a backup, adding it even with keepMine', async () => {
     await regular();
     await setShifted(db, '2026-09-28', true);
@@ -739,6 +753,7 @@ describe('export and delete', () => {
       periodStarts: ['2026-10-01'],
       periodEnds: [],
       shiftedStarts: [],
+      skippedStarts: [],
       pillPeriods: [],
       shiftPeriods: [],
       zoneSettings: DEFAULT_ZONE_SETTINGS,
@@ -934,6 +949,7 @@ describe('reading an exported file back', () => {
     periodStarts: ['2026-10-01'],
     periodEnds: [{ start: '2026-10-01', end: '2026-10-06' }],
     shiftedStarts: ['2026-10-01'],
+    skippedStarts: ['2026-10-01'],
     pillPeriods: [{ start: '2026-09-01', end: '2026-09-20' }, { start: '2026-10-10', end: null }],
     shiftPeriods: [{ start: '2026-08-01', end: '2026-08-10' }],
     zoneSettings: DEFAULT_ZONE_SETTINGS,
