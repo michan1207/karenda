@@ -19,6 +19,7 @@ import {
   isInMonth,
   longGapOn,
   monthGrid,
+  comingPeriod,
   nearestPeriod,
   periodEndChoice,
   periodEndRange,
@@ -205,7 +206,7 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
         {!hidden && <ZoneBadge zone={selectedZone} />}
         {guard.prediction &&
           selectedZone?.predicted &&
-          predictionLines(guard.prediction, nearestPeriod(guard.prediction, selected)).map((line, i) => (
+          predictionLines(guard.prediction, (selectedZone.zone === 'pms' ? comingPeriod : nearestPeriod)(guard.prediction, selected)).map((line, i) => (
             <Text key={line} style={[styles.detailText, { color: i === 0 ? colors.text : colors.muted }]}>
               {line}
             </Text>

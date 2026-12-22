@@ -18,7 +18,7 @@ import {
   openKarendaDatabase,
   ReviewPrompt,
 } from '../data';
-import { ConflictAlert, DateKey, pendingReviews, statusOf, toDateKey } from '../engine';
+import { ConflictAlert, DateKey, pendingReviews, statusOfEvent, toDateKey } from '../engine';
 import { AlertsScreen } from './AlertsScreen';
 import { CalendarScreen } from './CalendarScreen';
 import { LockScreen } from './LockScreen';
@@ -82,7 +82,7 @@ export function Main({
     return () => subscription.remove();
   }, [today]);
   useBackButton(k.status === 'ready' && !k.locked && k.onboarded && tab !== 'calendar', () => setTab('calendar'));
-  const stateOf = (alert: ConflictAlert) => statusOf(k.statuses, alert.eventId).state;
+  const stateOf = (alert: ConflictAlert) => statusOfEvent(k.statuses, alert.event).state;
   // 対応済みは一覧から外す。確認済みは一覧に残し、通知とタブの数は未確認のものだけにする
   const next = useUpcomingAlerts(k, day);
   const upcoming = next.alerts.filter((alert) => stateOf(alert) !== 'resolved');

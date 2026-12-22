@@ -194,7 +194,17 @@ export function predictedPeriod(prediction: CyclePrediction, n: number): Predict
   };
 }
 
-/** その日にいちばん近い、これからの生理の予測。日付の詳細で幅を見せるのに使う */
+/** 何回目の予測から見せるか。来なかった印がある時は、来なかった1回目をとばす */
+export const firstPredicted = (prediction: CyclePrediction) => (prediction.skippedNext ? 2 : 1);
+
+/** その日のあとに来る（まだ終わっていない）生理の予測。幅が広いと PMS の帯は前の生理のほうに近い日から始まるので、近さでは選ばない */
+export function comingPeriod(prediction: CyclePrediction, day: DateKey): PredictedPeriod {
+  let n = firstPredicted(prediction);
+  while (predictedPeriod(prediction, n).latest < day) n++;
+  return predictedPeriod(prediction, n);
+}
+
+/** その日にいちばん近い、これからの生理の予測。「生理かもしれない日」の詳細で幅を見せるのに使う（幅を過ぎた遅れの日も、その生理を見せる） */
 export function nearestPeriod(prediction: CyclePrediction, day: DateKey): PredictedPeriod {
   const n = Math.round(diffDays(prediction.lastStart, day) / prediction.averageLength);
   return predictedPeriod(prediction, Math.max(1, n));

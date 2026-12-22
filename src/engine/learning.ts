@@ -1,7 +1,7 @@
 import type { CalendarEvent } from './conflicts';
 import { addDays, DateKey } from './date';
 import { classifyRisk, RiskKeywords, termOf } from './risk';
-import { groupSeries } from './series';
+import { groupSeries, idsOf } from './series';
 import { inPeriod, phaseOn, ZoneMap } from './zones';
 
 export type Weight = 'heavy' | 'normal';
@@ -51,6 +51,8 @@ export const overrideWeight = (entry: TitleWeight | undefined, title: string, we
 /** 予定のあとに「どうだった？」と聞く予定。重い・ふつうの予定だけ */
 export type ReviewTarget = {
   eventId: string;
+  /** 同じ名前の続く予定をまとめた時の、元の予定のID */
+  memberIds?: string[];
   title: string;
   /** 予定の最後の日。次の朝から聞く */
   date: DateKey;
@@ -80,7 +82,7 @@ export function reviewTargets({
   for (const event of groupSeries(events)) {
     const risk = classifyRisk(event, keywords);
     if (risk === 'low') continue;
-    targets.push({ eventId: event.id, title: event.title, date: event.end, phase: phaseOf(event, zones, starts, pmsDays), risk });
+    targets.push({ eventId: event.id, ...(event.memberIds && { memberIds: event.memberIds }), title: event.title, date: event.end, phase: phaseOf(event, zones, starts, pmsDays), risk });
   }
   return targets;
 }
@@ -96,10 +98,14 @@ function phaseOf(event: CalendarEvent, zones: ZoneMap, starts: DateKey[], pmsDay
   return phase;
 }
 
+/** 答えた予定か。続く予定は、どの日のIDで答えていても答えた扱いにする */
+export const isReviewed = (target: ReviewTarget, reviewed: Set<string>) =>
+  idsOf({ id: target.eventId, memberIds: target.memberIds }).some((id) => reviewed.has(id));
+
 /** ホームで聞く分。終わった翌日から7日まで、答えていないものを新しい順に3件 */
 export const pendingReviews = (targets: ReviewTarget[], reviewed: Set<string>, today: DateKey) =>
   targets
     .filter((target) => target.date < today && target.date >= addDays(today, -REVIEW_DAYS))
-    .filter((target) => !reviewed.has(target.eventId))
+    .filter((target) => !isReviewed(target, reviewed))
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, MAX_PENDING_REVIEWS);
