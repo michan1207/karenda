@@ -25,8 +25,25 @@ describe('settings', () => {
   async function openSettings(options?: Parameters<typeof setup>[0]) {
     const result = await setup(options);
     await fireEvent.press(await screen.findByText('設定'));
+    await fireEvent.press(screen.getByText('すべての設定を見る（ピル・予測など）'));
     return result;
   }
+
+  it('shows only the everyday settings at first, and the rest on request', async () => {
+    await setup();
+    await fireEvent.press(await screen.findByText('設定'));
+    expect(screen.getByText('よく使う設定だけを出しています。')).toBeTruthy();
+    for (const title of ['生理の記録', 'お知らせ通知', 'アプリのロック', 'プライバシー', 'すべてのデータを削除']) {
+      expect(screen.getByText(title)).toBeTruthy();
+    }
+    for (const title of ['ピル', '周期のまとめ', '重い予定を見分ける言葉', '使い方の記録（この端末の中だけ）']) {
+      expect(screen.queryByText(title)).toBeNull();
+    }
+    await fireEvent.press(screen.getByText('すべての設定を見る（ピル・予測など）'));
+    expect(screen.getByText('周期のまとめ')).toBeTruthy();
+    await fireEvent.press(screen.getByText('よく使う設定だけにする'));
+    expect(screen.queryByText('周期のまとめ')).toBeNull();
+  });
 
   it('groups the settings: records first, then prediction, events and notices, and data last', async () => {
     await openSettings();
@@ -210,7 +227,8 @@ describe('settings', () => {
     expect(screen.queryByText('ピルを飲んでいる間は、生理やPMSの時期の目安が合わないことがあります。')).toBeNull();
     // 飲んでいる最中の記録も、消す前にもう一度聞く
     await fireEvent.press(screen.getByRole('tab', { name: '設定' }));
-    await fireEvent.press(await screen.findByText('この記録を消す'));
+    await fireEvent.press(await screen.findByText('すべての設定を見る（ピル・予測など）'));
+    await fireEvent.press(screen.getByText('この記録を消す'));
     expect(screen.getByText('2026年10月20日からの月経移動の記録を消します。予測も変わります。')).toBeTruthy();
     await fireEvent.press(screen.getByText('記録を消す'));
     await waitFor(async () => expect((await loadState(db)).notes.shift).toEqual([]));

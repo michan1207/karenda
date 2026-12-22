@@ -139,6 +139,21 @@ describe('calendar', () => {
     expect(screen.getByText('記録がまだ少ないため、28日周期を仮定した目安です。')).toBeTruthy();
   });
 
+  it('records today with one press at the top, and hides the button during the period', async () => {
+    const { db } = await setup({ starts: REGULAR });
+    await fireEvent.press(await screen.findByText('今日、生理がきた'));
+    await waitFor(async () => expect(await listPeriodStarts(db)).toEqual([...REGULAR, '2026-10-24']));
+    await waitFor(() => expect(screen.queryByText('今日、生理がきた')).toBeNull());
+    // 押し間違えても、開いている今日の詳細からすぐ消せる
+    expect(screen.getByText('この日の記録を消す')).toBeTruthy();
+  });
+
+  it('does not offer the one-press record within 14 days of the last start', async () => {
+    await setup({ starts: [...REGULAR, '2026-10-19'] });
+    await screen.findByText('この日に予定を入れる');
+    expect(screen.queryByText('今日、生理がきた')).toBeNull();
+  });
+
   it('records and removes a past start date picked on the calendar', async () => {
     const { db } = await setup({ starts: [] });
     expect(await screen.findByText(/生理が始まった日を選んで記録すると/)).toBeTruthy();
@@ -376,7 +391,8 @@ describe('calendar', () => {
     expect(screen.queryByText(/^お知らせ（/)).toBeNull();
 
     await fireEvent.press(screen.getByRole('tab', { name: '設定' }));
-    await fireEvent.changeText(await screen.findByLabelText('重い予定に言葉を追加'), 'ヨガ');
+    await fireEvent.press(await screen.findByText('すべての設定を見る（ピル・予測など）'));
+    await fireEvent.changeText(screen.getByLabelText('重い予定に言葉を追加'), 'ヨガ');
     await fireEvent.press(screen.getByLabelText('重い予定に追加'));
     await screen.findByLabelText('「ヨガ」を重い予定から外す');
 
@@ -436,6 +452,7 @@ describe('records that look irregular', () => {
   it('lists the intervals left out of the prediction, while keeping the records', async () => {
     await setup({ starts: IRREGULAR });
     await fireEvent.press(await screen.findByText('設定'));
+    await fireEvent.press(screen.getByText('すべての設定を見る（ピル・予測など）'));
     expect(screen.getByText('予測から外した周期')).toBeTruthy();
     expect(screen.getByText(/2件を予測の計算から外しました（間隔が長すぎる／間隔が短すぎる）/)).toBeTruthy();
     expect(screen.getByText(/^外すのは、15日より短い・45日より長い間隔（記録の抜けや重なりかもしれません）/)).toBeTruthy();

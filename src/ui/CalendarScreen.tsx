@@ -101,6 +101,9 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
     guard.alerts.find((alert) => (alert.event.memberIds ?? [alert.eventId]).includes(eventId));
   const isRecorded = k.starts.includes(selected);
   const usedShift = (k.notes.shift?.length ?? 0) > 0 || (k.notes.shifted?.size ?? 0) > 0;
+  // 開いてすぐ1回押せば記録できる入口。生理の最中（直近の記録から14日以内）は出さない
+  const lastStart = k.starts.filter((day) => day <= today).sort().at(-1);
+  const canRecordToday = !hidden && (!lastStart || addDays(lastStart, 14) < today);
   const endChoice = periodEndChoice(selected, k.starts, k.ends, today);
   const askDay = dayToCheck(today, k.checks);
   const phase = periodPhase(selected, guard.zones);
@@ -146,6 +149,16 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
 
       {k.starts.length === 0 && !hidden && (
         <Notice text="生理が始まった日を選んで記録すると、気をつけたい時期がカレンダーに色で表示されます。" />
+      )}
+
+      {canRecordToday && (
+        <Button
+          label="今日、生理がきた"
+          onPress={() => {
+            setSelected(today);
+            void k.addStart(today);
+          }}
+        />
       )}
 
       {/* ミアはカレンダーのすぐ上。小さめにして、カレンダーを押し下げすぎない */}
