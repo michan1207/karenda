@@ -360,7 +360,7 @@ export function SettingsScreen({ k, today }: Props) {
         <>
           <Section title="重い予定を見分ける言葉">
             <Text style={[styles.help, { color: colors.muted }]}>
-              予定のタイトルにこの言葉が入っていると、重い予定として扱います。終日の予定は「重い」になります（有給・休暇・代休・OFF の予定と祝日は除きます）。
+              予定のタイトルにこの言葉が入っていると、重い予定として扱います。終日の予定は、祝日も「重い」になります。終日の有給・休暇・代休・休み・OFF は、生理の重い日と重なる時だけ「重い」になります。
             </Text>
             <KeywordList level="high" label="重い予定" keywords={k.keywords} onChange={k.setKeywords} />
             <KeywordList level="medium" label="ふつうの予定" keywords={k.keywords} onChange={k.setKeywords} />
