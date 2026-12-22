@@ -1,7 +1,8 @@
 import type { Action } from './actions';
 import type { CalendarEvent, ConflictAlert } from './conflicts';
 import { addDays, DateKey, fromDateKey } from './date';
-import type { ReviewTarget } from './learning';
+import { isReviewed, ReviewTarget } from './learning';
+import { idsOf } from './series';
 
 /** 重なる予定の通知のボタン。確認した／代替日を見る／今日は決めない */
 export type Decision = 'acknowledge' | 'alternatives' | 'defer';
@@ -84,7 +85,8 @@ export function planNotifications(
   const byDay = new Map<DateKey, ConflictAlert[]>();
   const actions = new Map(alerts.map((alert) => [alert, actionsOf(alert)]));
   for (const alert of alerts) {
-    for (const day of alertDays(alert, actions.get(alert)!, deferrals.get(alert.eventId))) {
+    const deferred = idsOf(alert.event).find((id) => deferrals.has(id));
+    for (const day of alertDays(alert, actions.get(alert)!, deferred && deferrals.get(deferred))) {
       if (day < today) continue;
       byDay.set(day, [...(byDay.get(day) ?? []), alert]);
     }
@@ -129,7 +131,7 @@ export function planReviewNotifications(targets: ReviewTarget[], reviewed: Set<s
   for (const target of targets) {
     const day = addDays(target.date, 1);
     const kept = byDay.get(day);
-    if (day < today || reviewed.has(target.eventId)) continue;
+    if (day < today || isReviewed(target, reviewed)) continue;
     if (!kept || (kept.risk === 'medium' && target.risk === 'high')) byDay.set(day, target);
   }
   return [...byDay.entries()]

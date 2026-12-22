@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Linking, ScrollView, Share, StyleSheet, View } from 'react-native';
 
-import { Action, addDays, ConflictAlert, ConflictStatus, DateKey, Guard, Impact, monthlyReflection, predictCycle, predictedPeriod, Resolution, statusOf } from '../engine';
+import { Action, addDays, ConflictAlert, ConflictStatus, DateKey, Guard, Impact, monthlyReflection, predictCycle, predictedPeriod, Resolution, statusOfEvent } from '../engine';
 import { AlertMark, Button, Card, Chip, Decorations, Input, MascotSays, Notice, PillHeading, Ribbon, Text } from './components';
 import { dayTitle, gradeLabel, shortDate, titleOf } from './format';
 import { FUNNY_TEMPLATES, SERIOUS_TEMPLATES } from './partnerTemplates';
@@ -262,7 +262,7 @@ function AlertCard({
   const strong = alert.grade === 'A';
   const tone = strong ? colors.alertStrong : colors.alertMild;
   const title = titleOf(alert.title);
-  const status = statusOf(k.statuses, alert.eventId);
+  const status = statusOfEvent(k.statuses, alert.event);
   const state = status.state;
   const altDates = actions.flatMap((action) => (action.kind === 'suggestAltDate' ? [action.date] : []));
   const deadline = actions.flatMap((action) => (action.kind === 'deadline' ? [action.text] : []))[0];
