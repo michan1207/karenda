@@ -703,10 +703,7 @@ export function readExport(text: string): ReadExport {
     !isListOf<PillPeriod>(pillPeriods, isPeriod) ||
     !isListOf<PillPeriod>(shiftPeriods, isPeriod) ||
     !isListOf<{ start: DateKey; end: DateKey }>(periodEnds, (e) => isDay(e.start) && isDay(e.end) && periodStarts.includes(e.start)) ||
-    !periodEnds.every(
-      ({ start, end }) =>
-        diffDays(start, end) >= 1 && diffDays(start, end) < MAX_PERIOD_DAYS && !periodStarts.some((s) => s > start && s <= end),
-    ) ||
+    !periodEnds.every(({ start, end }) => diffDays(start, end) >= 1 && diffDays(start, end) < MAX_PERIOD_DAYS) ||
     !(old || isFlags(raw.flags))
   ) {
     return { ok: false, reason: 'broken' };
@@ -726,7 +723,8 @@ export function readExport(text: string): ReadExport {
       schemaVersion: schemaVersion as number,
       exportedAt: typeof exportedAt === 'string' ? exportedAt : '',
       periodStarts,
-      periodEnds,
+      // 終わりの日を記録したあとで、その途中に開始日を足した記録もある。ファイルごと断らず、重なった終わりの日だけ外す
+      periodEnds: periodEnds.filter(({ start, end }) => !periodStarts.some((s) => s > start && s <= end)),
       shiftedStarts,
       skippedStarts,
       pillPeriods,
