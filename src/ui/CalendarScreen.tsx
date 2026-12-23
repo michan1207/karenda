@@ -7,6 +7,7 @@ import {
   AFTER_PERIOD_DAYS,
   riskOnDay,
   computeGuard,
+  ConflictAlert,
   dayToCheck,
   consultReasons,
   consultText,
@@ -37,7 +38,7 @@ import { DateField } from './DateField';
 import { DayCell, Legend, MedicineMark } from './DayCell';
 import { AlertMark, Button, Card, Confirm, Decorations, MascotSays, Notice, PillHeading, Ribbon, Text } from './components';
 import { DigestCard } from './DigestCard';
-import { accuracyLine, dayTitle, gradeLabel, pmsBasis, predictionLines, riskLabel, skippedLine, timeRange, titleOf, WEEKDAYS, zoneLabel } from './format';
+import { accuracyLine, clashLine, dayTitle, gradeLabel, pmsBasis, predictionLines, riskLabel, shortDate, skippedLine, timeRange, titleOf, WEEKDAYS, zoneLabel } from './format';
 import { ManualEventForm } from './ManualEventForm';
 import { mascotLine } from './mascotLines';
 import { MoodNotesCard } from './MoodNotesCard';
@@ -46,7 +47,14 @@ import { radius, useColors } from './theme';
 import { useEvents } from './useEvents';
 import type { Karenda } from './useKarenda';
 
-type Props = { k: Karenda; today: DateKey; reviews: ReviewTarget[]; openAlerts: () => void };
+type Props = {
+  k: Karenda;
+  today: DateKey;
+  reviews: ReviewTarget[];
+  /** 今日から30日先までの、対応済みを除いたお知らせ */
+  upcoming: ConflictAlert[];
+  openAlerts: () => void;
+};
 
 // 隠すモードでは、生理に関わる色・言葉・印を何も出さず、予定だけのカレンダーにする
 const HIDDEN: Guard = { prediction: null, zones: new Map(), alerts: [], actionsOf: () => [] };
@@ -58,14 +66,17 @@ const monthOf = (day: DateKey) => {
 
 const MEDICINES: MedicineMark[] = ['pill', 'shift'];
 
-export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
+export function CalendarScreen({ k, today, reviews, upcoming, openAlerts }: Props) {
   const colors = useColors();
   const [{ year, month }, setMonth] = useState(() => monthOf(today));
   const [selected, setSelected] = useState<DateKey>(today);
-  const showToday = () => {
-    setSelected(today);
-    setMonth(monthOf(today));
+  const show = (day: DateKey) => {
+    setSelected(day);
+    setMonth(monthOf(day));
   };
+  const showToday = () => show(today);
+  // いま記録した日と、押したボタン（上の「今日、生理がきた」か、日の詳細か）。その場所に、次の予測と重なる予定を出す
+  const [justRecorded, setJustRecorded] = useState<{ day: DateKey; from: 'top' | 'detail' } | null>(null);
   // 開いたまま日をまたいだ時、前の「今日」を選んだままなら新しい今日へ移る（昨日の日付で記録しないように）
   const [lastToday, setLastToday] = useState(today);
   if (lastToday !== today) {
@@ -133,6 +144,27 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
         ? null
         : pmsBasis(k.pms);
   const scroll = useRef<ScrollViewInstance>(null);
+  // 日の詳細はカレンダーの下にあるので、上の案内から開いた時はそこまで動かす。月が変わると位置もずれるので、並べ直したあとにもう一度合わせる
+  const detailY = useRef(0);
+  const toDetail = useRef(false);
+  const openFirstClash = () => {
+    show(upcoming[0].date);
+    toDetail.current = true;
+    scroll.current?.scrollTo({ y: detailY.current });
+  };
+  // 記録を消した時・保存できなかった時は出さない
+  const recordedNote = !hidden && guard.prediction && justRecorded && k.starts.includes(justRecorded.day) && (
+    <Notice
+      text={[
+        `${dayTitle(justRecorded.day)}からの生理を記録しました。`,
+        predictionLines(guard.prediction, comingPeriod(guard.prediction, today))[0],
+        (k.access === 'granted' || k.manualEvents.length > 0) && clashLine(upcoming),
+      ]
+        .filter(Boolean)
+        .join('\n')}
+      action={upcoming.length ? { label: `${shortDate(upcoming[0].date)}の予定を見る`, onPress: openFirstClash } : undefined}
+    />
+  );
 
   return (
     <ScrollView ref={scroll} contentContainerStyle={styles.content} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
@@ -180,10 +212,12 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
           label="今日、生理がきた"
           onPress={() => {
             showToday();
+            setJustRecorded({ day: today, from: 'top' });
             void k.addStart(today);
           }}
         />
       )}
+      {justRecorded?.from === 'top' && recordedNote}
 
       {/* ミアはカレンダーのすぐ上。小さめにして、カレンダーを押し下げすぎない */}
       {!hidden && <MascotSays size={56} text={mascotLine(phase, k.starts.length > 0, selected)} />}
@@ -222,132 +256,147 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
         {!hidden && <Legend medicine={MEDICINES.filter((kind) => k.notes[kind].length > 0)} />}
       </Card>
 
-      <Card>
-        <PillHeading text={dayTitle(selected)} />
-        {!hidden && <ZoneBadge zone={selectedZone} />}
-        {guard.prediction &&
-          selectedZone?.predicted &&
-          predictionLines(guard.prediction, (selectedZone.zone === 'pms' ? comingPeriod : nearestPeriod)(guard.prediction, selected)).map((line, i) => (
-            <Text key={line} style={[styles.detailText, { color: i === 0 ? colors.text : colors.muted }]}>
-              {line}
-            </Text>
-          ))}
-        {basis && <Text style={[styles.detailText, { color: colors.muted }]}>{basis}</Text>}
-        {hidden ? null : isRecorded ? (
-          <>
-            <Confirm
-              key={selected}
-              message={`${dayTitle(selected)}の記録を消します。予測も変わります。`}
-              label="記録を消す"
-              onConfirm={() => k.removeStart(selected)}
-              trigger={(ask) => <Button kind="secondary" label="この日の記録を消す" onPress={ask} />}
-            />
-            {afterShiftMedicine(selected, k.notes) ? (
-              <Text style={[styles.detailText, { color: colors.muted }]}>
-                月経移動の薬のあとの生理です。前の生理からの日数は、予測に使っていません。
+      <View
+        onLayout={({ nativeEvent }) => {
+          detailY.current = nativeEvent.layout.y;
+          if (toDetail.current) scroll.current?.scrollTo({ y: detailY.current });
+          toDetail.current = false;
+        }}
+      >
+        <Card>
+          <PillHeading text={dayTitle(selected)} />
+          {!hidden && <ZoneBadge zone={selectedZone} />}
+          {guard.prediction &&
+            selectedZone?.predicted &&
+            predictionLines(guard.prediction, (selectedZone.zone === 'pms' ? comingPeriod : nearestPeriod)(guard.prediction, selected)).map((line, i) => (
+              <Text key={line} style={[styles.detailText, { color: i === 0 ? colors.text : colors.muted }]}>
+                {line}
               </Text>
-            ) : k.notes.shifted.has(selected) ? (
-              <>
+            ))}
+          {basis && <Text style={[styles.detailText, { color: colors.muted }]}>{basis}</Text>}
+          {hidden ? null : isRecorded ? (
+            <>
+              <Confirm
+                key={selected}
+                message={`${dayTitle(selected)}の記録を消します。予測も変わります。`}
+                label="記録を消す"
+                onConfirm={() => k.removeStart(selected)}
+                trigger={(ask) => <Button kind="secondary" label="この日の記録を消す" onPress={ask} />}
+              />
+              {afterShiftMedicine(selected, k.notes) ? (
                 <Text style={[styles.detailText, { color: colors.muted }]}>
-                  薬で時期をずらした生理です。前の生理からの日数は、予測に使っていません。
+                  月経移動の薬のあとの生理です。前の生理からの日数は、予測に使っていません。
                 </Text>
-                <Button kind="secondary" label="ずらした印を外す" onPress={() => k.setShifted(selected, false)} />
-              </>
-            ) : (
-              // 初めての人が迷わないよう、月経移動の薬を使ったことがある人にだけ出す
-              usedShift && <Button kind="secondary" label="薬でずらした生理にする" onPress={() => k.setShifted(selected, true)} />
-            )}
-            <PeriodEndField
-              key={`end-${selected}`}
-              start={selected}
-              starts={k.starts}
-              recorded={k.ends.get(selected)}
-              today={today}
-              onSave={(end) => k.setPeriodEnd(selected, end)}
+              ) : k.notes.shifted.has(selected) ? (
+                <>
+                  <Text style={[styles.detailText, { color: colors.muted }]}>
+                    薬で時期をずらした生理です。前の生理からの日数は、予測に使っていません。
+                  </Text>
+                  <Button kind="secondary" label="ずらした印を外す" onPress={() => k.setShifted(selected, false)} />
+                </>
+              ) : (
+                // 初めての人が迷わないよう、月経移動の薬を使ったことがある人にだけ出す
+                usedShift && <Button kind="secondary" label="薬でずらした生理にする" onPress={() => k.setShifted(selected, true)} />
+              )}
+              <PeriodEndField
+                key={`end-${selected}`}
+                start={selected}
+                starts={k.starts}
+                recorded={k.ends.get(selected)}
+                today={today}
+                onSave={(end) => k.setPeriodEnd(selected, end)}
+              />
+            </>
+          ) : selected <= today ? (
+            <Button
+              label="生理開始日として記録"
+              onPress={() => {
+                setJustRecorded({ day: selected, from: 'detail' });
+                void k.addStart(selected);
+              }}
             />
-          </>
-        ) : selected <= today ? (
-          <Button label="生理開始日として記録" onPress={() => k.addStart(selected)} />
-        ) : null}
-        {!longGap ? null : inSkipped ? (
-          <>
-            <Text style={[styles.detailText, { color: colors.muted }]}>
-              {dayTitle(longGap.from)}〜{longGap.to ? dayTitle(longGap.to) : '今日'}　{skippedLine(longGap.used)}
-            </Text>
-            <Button kind="secondary" label="来なかった印を外す" onPress={() => k.setSkipped(longGap.from, false)} />
-          </>
-        ) : (
-          <>
-            <Text style={[styles.detailText, { color: colors.muted }]}>
-              {dayTitle(longGap.from)}から{longGap.days}日、生理の記録がありません。記録もれなら、始まった日を選んで記録できます。
-            </Text>
-            <Button kind="secondary" label="この間、生理は来なかった" onPress={() => k.setSkipped(longGap.from, true)} />
-          </>
-        )}
-        {hidden || !endChoice ? null : endChoice.recorded ? (
-          <Button kind="secondary" label="終わりの日の記録を消す" onPress={() => k.setPeriodEnd(endChoice.start, null)} />
-        ) : inSkipped ? null : (
-          <Button kind="secondary" label="生理の終わりとして記録" onPress={() => k.setPeriodEnd(endChoice.start, selected)} />
-        )}
-        {selectedEvents.length === 0 ? (
-          // カレンダーを使っていない時は、下の「この日に予定を入れる」だけで足りる（説明は設定にある）
-          k.access === 'granted' && (
-            <Text style={[styles.detailText, { color: colors.muted }]}>この日の予定はありません</Text>
-          )
-        ) : (
-          selectedEvents.map((event) => {
-            const found = alertFor(event.id);
-            // 何日も続く予定は、押した日の重さと説明を出す。いちばんきつい日だけ、提案の文を出す
-            const day = found?.series?.days.find((d) => d.date === selected);
-            const dayGrade = day ? gradeOf(day.score) : found?.grade;
-            const alert = found && dayGrade && dayGrade !== 'C' ? { ...found, grade: dayGrade } : undefined;
-            const note = found && day && selected !== found.date ? `${day.note}。いちばんきついのは${dayTitle(found.date)}です。` : null;
-            return (
-              <View key={event.id} style={styles.eventRow}>
-                <View style={styles.eventHead}>
-                  {alert && <AlertMark strong={alert.grade === 'A'} />}
-                  {event.color && <View style={[styles.eventDot, { backgroundColor: colors.event[event.color] }]} />}
-                  <Text style={[styles.eventTitle, { color: colors.text }]}>{titleOf(event.title)}</Text>
-                  {event.manual && <Text style={[styles.manualLabel, { color: colors.muted }]}>このアプリだけ</Text>}
-                  {alert && (
-                    <Text style={[styles.gradeLabel, { color: alert.grade === 'A' ? colors.alertStrong : colors.alertMild }]}>
-                      {gradeLabel(alert.grade)}
-                    </Text>
+          ) : null}
+          {justRecorded?.from === 'detail' && justRecorded.day === selected && recordedNote}
+          {!longGap ? null : inSkipped ? (
+            <>
+              <Text style={[styles.detailText, { color: colors.muted }]}>
+                {dayTitle(longGap.from)}〜{longGap.to ? dayTitle(longGap.to) : '今日'}　{skippedLine(longGap.used)}
+              </Text>
+              <Button kind="secondary" label="来なかった印を外す" onPress={() => k.setSkipped(longGap.from, false)} />
+            </>
+          ) : (
+            <>
+              <Text style={[styles.detailText, { color: colors.muted }]}>
+                {dayTitle(longGap.from)}から{longGap.days}日、生理の記録がありません。記録もれなら、始まった日を選んで記録できます。
+              </Text>
+              <Button kind="secondary" label="この間、生理は来なかった" onPress={() => k.setSkipped(longGap.from, true)} />
+            </>
+          )}
+          {hidden || !endChoice ? null : endChoice.recorded ? (
+            <Button kind="secondary" label="終わりの日の記録を消す" onPress={() => k.setPeriodEnd(endChoice.start, null)} />
+          ) : inSkipped ? null : (
+            <Button kind="secondary" label="生理の終わりとして記録" onPress={() => k.setPeriodEnd(endChoice.start, selected)} />
+          )}
+          {selectedEvents.length === 0 ? (
+            // カレンダーを使っていない時は、下の「この日に予定を入れる」だけで足りる（説明は設定にある）
+            k.access === 'granted' && (
+              <Text style={[styles.detailText, { color: colors.muted }]}>この日の予定はありません</Text>
+            )
+          ) : (
+            selectedEvents.map((event) => {
+              const found = alertFor(event.id);
+              // 何日も続く予定は、押した日の重さと説明を出す。いちばんきつい日だけ、提案の文を出す
+              const day = found?.series?.days.find((d) => d.date === selected);
+              const dayGrade = day ? gradeOf(day.score) : found?.grade;
+              const alert = found && dayGrade && dayGrade !== 'C' ? { ...found, grade: dayGrade } : undefined;
+              const note = found && day && selected !== found.date ? `${day.note}。いちばんきついのは${dayTitle(found.date)}です。` : null;
+              return (
+                <View key={event.id} style={styles.eventRow}>
+                  <View style={styles.eventHead}>
+                    {alert && <AlertMark strong={alert.grade === 'A'} />}
+                    {event.color && <View style={[styles.eventDot, { backgroundColor: colors.event[event.color] }]} />}
+                    <Text style={[styles.eventTitle, { color: colors.text }]}>{titleOf(event.title)}</Text>
+                    {event.manual && <Text style={[styles.manualLabel, { color: colors.muted }]}>このアプリだけ</Text>}
+                    {alert && (
+                      <Text style={[styles.gradeLabel, { color: alert.grade === 'A' ? colors.alertStrong : colors.alertMild }]}>
+                        {gradeLabel(alert.grade)}
+                      </Text>
+                    )}
+                  </View>
+                  {/* 重なりの印と同じ判定（設定の言葉・覚えた重さ・入れた時の重さ・お休みと生理ヘビー期）で、その日の予定の重さを見せる */}
+                  <Text style={[styles.detailText, { color: colors.muted }]}>
+                    {[riskLabel(riskOnDay(event, selected, guard.zones, k.keywords)), timeRange(event)].filter(Boolean).join('・')}
+                  </Text>
+                  {event.manual && (
+                    <Confirm
+                      message={`「${event.title}」を消します。元に戻せません。`}
+                      label="予定を消す"
+                      onConfirm={() => k.removeManualEvent(event.id)}
+                      trigger={(ask) => <Button kind="danger" label={`「${event.title}」を消す`} onPress={ask} />}
+                    />
+                  )}
+                  {note ? (
+                    <Text style={[styles.detailText, { color: colors.text }]}>{note}</Text>
+                  ) : (
+                    alert && (
+                      <Text style={[styles.detailText, { color: alert.grade === 'A' ? colors.alertStrong : colors.alertMild }]}>
+                        {alert.message}
+                      </Text>
+                    )
                   )}
                 </View>
-                {/* 重なりの印と同じ判定（設定の言葉・覚えた重さ・入れた時の重さ・お休みと生理ヘビー期）で、その日の予定の重さを見せる */}
-                <Text style={[styles.detailText, { color: colors.muted }]}>
-                  {[riskLabel(riskOnDay(event, selected, guard.zones, k.keywords)), timeRange(event)].filter(Boolean).join('・')}
-                </Text>
-                {event.manual && (
-                  <Confirm
-                    message={`「${event.title}」を消します。元に戻せません。`}
-                    label="予定を消す"
-                    onConfirm={() => k.removeManualEvent(event.id)}
-                    trigger={(ask) => <Button kind="danger" label={`「${event.title}」を消す`} onPress={ask} />}
-                  />
-                )}
-                {note ? (
-                  <Text style={[styles.detailText, { color: colors.text }]}>{note}</Text>
-                ) : (
-                  alert && (
-                    <Text style={[styles.detailText, { color: alert.grade === 'A' ? colors.alertStrong : colors.alertMild }]}>
-                      {alert.message}
-                    </Text>
-                  )
-                )}
-              </View>
-            );
-          })
-        )}
-        <ManualEventForm
-          day={selected}
-          events={k.manualEvents}
-          keywords={k.keywords}
-          onAdd={(event) => k.addManualEvent({ ...event, date: selected })}
-        />
-        {!hidden && selected <= today && <DayCheck key={selected} date={selected} check={k.checks.get(selected)} onSave={k.saveCheck} />}
-      </Card>
+              );
+            })
+          )}
+          <ManualEventForm
+            day={selected}
+            events={k.manualEvents}
+            keywords={k.keywords}
+            onAdd={(event) => k.addManualEvent({ ...event, date: selected })}
+          />
+          {!hidden && selected <= today && <DayCheck key={selected} date={selected} check={k.checks.get(selected)} onSave={k.saveCheck} />}
+        </Card>
+      </View>
 
       {phase && <MoodNotesCard phase={phase} />}
 

@@ -1,6 +1,7 @@
 import {
   AccuracyReport,
   CalendarEvent,
+  ConflictAlert,
   CyclePrediction,
   DateKey,
   DEFAULT_PMS,
@@ -64,6 +65,12 @@ export function predictionLines(prediction: CyclePrediction, period: PredictedPe
   }
   return [window, `直近${prediction.cyclesUsed}周期のばらつきから計算した目安です。`];
 }
+
+/** 記録した直後に見せる、この先30日の重なり。先頭（要注意が先、同じなら日付順）の予定の名前と件数 */
+export const clashLine = (alerts: ConflictAlert[]) =>
+  alerts.length
+    ? `この先30日で気をつけたい予定は${alerts.length}件です（${shortDate(alerts[0].date)}「${titleOf(alerts[0].title)}」${alerts.length > 1 ? 'など' : ''}）。`
+    : 'この先30日で、重なる予定はありません。';
 
 /** 予測の行に添える当たり具合。比べた回数が足りない間は null（設定の「予測の当たり具合」と同じ数字） */
 export function accuracyLine({ n, within1DayRate, meanAbsErrorDays, trial }: AccuracyReport): string | null {
