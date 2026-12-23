@@ -480,7 +480,7 @@ describe('records that look irregular', () => {
     // 短すぎる間隔には出さないので、ボタンは1つだけ
     await fireEvent.press(screen.getByText('この間、生理は来なかった'));
     expect(await screen.findByText('2026年5月29日〜2026年7月28日　60日')).toBeTruthy();
-    expect(screen.getByText('生理が来なかった月があります。1回ぶんあいたものとして予測しています。')).toBeTruthy();
+    expect(screen.getByText('✓「生理は来なかった」と記録済みです。1回ぶんあいたものとして予測しています。')).toBeTruthy();
     expect(screen.getByText(/1件を予測の計算から外しました（間隔が短すぎる）/)).toBeTruthy();
     expect((await loadState(db)).notes.skipped).toEqual(new Set(['2026-05-29']));
     await fireEvent.press(screen.getByText('来なかった印を外す'));
@@ -515,7 +515,7 @@ describe('records that look irregular', () => {
     const { db } = await setup({ starts: ['2026-08-31'] });
     expect(await screen.findByText(/8月31日（月）から54日、生理の記録がありません/)).toBeTruthy();
     await fireEvent.press(screen.getByText('この間、生理は来なかった'));
-    expect(await screen.findByText(/生理が来なかった月があります/)).toBeTruthy();
+    expect(await screen.findByText('8月31日（月）〜今日　✓「生理は来なかった」と記録済みです。1回ぶんあいたものとして予測しています。')).toBeTruthy();
     expect((await loadState(db)).notes.skipped).toEqual(new Set(['2026-08-31']));
     await fireEvent.press(screen.getByLabelText('生理の表示をかくす'));
     await waitFor(() => expect(screen.queryByText('来なかった印を外す')).toBeNull());
