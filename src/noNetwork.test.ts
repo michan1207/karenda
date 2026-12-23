@@ -21,10 +21,12 @@ function sourceFiles(dir: string): string[] {
 
 // 通信を数えるところ（設定の「プライバシー」の外部送信の件数）は、数えるために通信のAPIに触れる
 const COUNTER = path.join('data', 'network.ts');
+// 端末のブラウザで開くだけの、プライバシーポリシーのページ。ほかのURLは書けない
+const POLICY = "'https://michan1207.github.io/karenda/privacy.html'";
 
 it('contains no network code in app sources', () => {
   const offenders = sourceFiles(__dirname).filter((file) => !file.endsWith(COUNTER)).flatMap((file) => {
-    const text = fs.readFileSync(file, 'utf8');
+    const text = fs.readFileSync(file, 'utf8').replace(POLICY, '');
     return FORBIDDEN.filter((re) => re.test(text)).map((re) => `${path.relative(__dirname, file)}: ${re}`);
   });
   expect(offenders).toEqual([]);

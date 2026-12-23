@@ -30,6 +30,8 @@ import type { Karenda } from './useKarenda';
 
 type Props = { k: Karenda; today: DateKey };
 
+const PRIVACY_POLICY_URL = 'https://michan1207.github.io/karenda/privacy.html';
+
 export function SettingsScreen({ k, today }: Props) {
   const colors = useColors();
   const learned = k.titleWeights.filter((entry) => entry.weight);
@@ -468,6 +470,10 @@ export function SettingsScreen({ k, today }: Props) {
             <Text style={[styles.help, { color: colors.muted }]}>{CALENDAR_NOTE}</Text>
           </>
         )}
+        {/* ストアの決まりで、ポリシーへの入口はアプリの中にも要る。開くのは端末のブラウザで、アプリは通信しない */}
+        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_POLICY_URL)} hitSlop={8}>
+          <Text style={[styles.help, styles.more, { color: colors.accent }]}>プライバシーポリシーをブラウザで開く</Text>
+        </Pressable>
       </Section>
 
       {allSettings && (
