@@ -80,7 +80,7 @@ export function SettingsScreen({ k, today }: Props) {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={styles.content} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
       <Decorations />
       <View style={styles.title}>
         <Ribbon text="設定" />

@@ -33,7 +33,7 @@ export function AlertsScreen({ k, today, alerts, actionsOf }: Props) {
           : '重なる予定はないよ。いい調子！';
 
   return (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={styles.content} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
       <Decorations />
       <View style={styles.title}>
         <Ribbon text="これからのお知らせ" />
