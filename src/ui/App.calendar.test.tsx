@@ -1,4 +1,4 @@
-import { fakeCalendar, REGULAR, setup } from './testApp';
+import { fakeCalendar, REGULAR, returnToApp, setup } from './testApp';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import { addManualEvent, dismissConsult, setCalendarSkipped, endPill, isHideMode, listDailyChecks, listPeriodStarts, loadState, setSkipped, startPill } from '../data';
@@ -10,6 +10,35 @@ describe('calendar', () => {
     expect(await screen.findByLabelText('10月27日（火）、生理2日目（予測）、予定と重なっています')).toBeTruthy();
     expect(screen.getByLabelText('10月20日（火）、PMSの時期（予測）')).toBeTruthy();
     expect(calendar.getEvents).toHaveBeenCalledWith('2026-09-28', '2026-11-01');
+  });
+
+  it('moves on to the new day and month when the app was left open overnight', async () => {
+    let day = '2026-10-31';
+    const { db } = await setup({ today: () => day });
+    expect(await screen.findByText('2026年10月')).toBeTruthy();
+    day = '2026-11-01';
+    await returnToApp();
+    expect(await screen.findByText('2026年11月')).toBeTruthy();
+    await fireEvent.press(screen.getByText('生理開始日として記録'));
+    await waitFor(async () => expect(await listPeriodStarts(db)).toEqual([...REGULAR, '2026-11-01']));
+  });
+
+  it('keeps the day someone picked when the date changes', async () => {
+    let day = '2026-10-24';
+    await setup({ today: () => day });
+    await fireEvent.press(await screen.findByLabelText(/^10月20日（火）/));
+    day = '2026-10-25';
+    await returnToApp();
+    expect(screen.getByLabelText(/^10月20日（火）/).props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it('comes back to this month when today is recorded from another month', async () => {
+    await setup();
+    await screen.findByText('2026年10月');
+    await fireEvent.press(screen.getByLabelText('次の月'));
+    expect(await screen.findByText('2026年11月')).toBeTruthy();
+    await fireEvent.press(screen.getByText('今日、生理がきた'));
+    expect(await screen.findByText('2026年10月')).toBeTruthy();
   });
 
   it('puts the calendar and the record button above the cards', async () => {
