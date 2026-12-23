@@ -208,6 +208,7 @@ function Passphrase({
       autoCapitalize="none"
       autoCorrect={false}
       textContentType={isNew ? 'newPassword' : 'password'}
+      importantForAutofill="yes"
     />
   );
 }

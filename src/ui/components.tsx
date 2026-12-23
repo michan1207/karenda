@@ -16,6 +16,8 @@ export function Input({ style, ...props }: TextInputProps) {
   return (
     <TextInput
       placeholderTextColor={colors.muted}
+      // Android の自動入力が「予定の名前」を人の名前の欄と取り違え、持ち主の名前を候補に出す
+      importantForAutofill="no"
       {...props}
       style={[styles.input, { color: colors.text, borderColor: colors.line, backgroundColor: colors.background }, style]}
     />
