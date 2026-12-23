@@ -91,7 +91,10 @@ export async function listPillPeriods(db: Database, kind: MedicineKind = 'pill')
 /** 薬を飲みはじめた日を残す。前の期間が終わったあとの日だけ（飲んでいる途中や、前の期間に重なる日は受け付けない） */
 export async function startPill(db: Database, start: DateKey, kind: MedicineKind = 'pill'): Promise<void> {
   fromDateKey(start);
-  const overlaps = (await listPillPeriods(db, kind)).some(({ end }) => end === null || end >= start);
+  const periods = await listPillPeriods(db, kind);
+  // ボタンを続けて2回押した分。もう残っているので、失敗にしない
+  if (periods.some((period) => period.start === start && period.end === null)) return;
+  const overlaps = periods.some(({ end }) => end === null || end >= start);
   if (overlaps) throw new Error(`${kind} period overlaps: ${start}`);
   await db.runAsync(`INSERT INTO ${MEDICINE_TABLE[kind]} (start, end_date) VALUES (?, NULL)`, start);
 }
@@ -399,6 +402,8 @@ export async function applyDecision(db: Database, conflicts: { eventId: string; 
       }
       let current = statusOf(statuses, eventId);
       if (decision.kind === 'acknowledge' && current.state !== 'unreviewed') continue;
+      // ボタンを続けて2回押した分。もう残っているので、失敗にしない
+      if (decision.kind === 'resolve' && current.resolution === decision.resolution) continue;
       if (current.state === 'unreviewed') current = advanceStatus(current, 'acknowledged');
       if (decision.kind === 'resolve') current = advanceStatus(current, 'resolved', decision.resolution);
       await saveConflictStatus(db, eventId, date, current);
