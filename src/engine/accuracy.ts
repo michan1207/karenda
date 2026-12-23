@@ -74,13 +74,13 @@ export function buildReport(records: PredictionRecord[]): AccuracyReport {
 }
 
 /**
- * 記録した開始日ごとに、その前の開始日だけで予測していたらどうだったかを試す。薬でずらした生理は比べない。
+ * 記録した開始日ごとに、その前の開始日だけで予測していたらどうだったかを試す。薬でずらした生理と、来なかった月をはさんだ生理は比べない。
  * shortcut: ピルの印は今の状態（飲んでいる最中か）で予測するので、昔の時点とは違うことがある。ピルの人の試算がずれると言われたら、その時点の印で予測する
  */
 export function backtestRecords(starts: DateKey[], notes: CycleNotes = {}): PredictionRecord[] {
   const sorted = [...new Set(starts)].sort();
   return sorted.slice(1).flatMap((actual, i) => {
-    if (isShifted(actual, notes)) return [];
+    if (isShifted(actual, notes) || notes.skipped?.has(sorted[i])) return [];
     const prediction = predictCycle(sorted.slice(0, i + 1), notes)!;
     const { expected, earliest, latest } = predictedPeriod(prediction, 1);
     const record = { basedOn: prediction.lastStart, predictedStart: expected, earliest, latest, confidence: prediction.confidence, actualStart: null, absErrorDays: null };
@@ -91,7 +91,7 @@ export function backtestRecords(starts: DateKey[], notes: CycleNotes = {}): Pred
 
 /** 本当に比べた回数が足りない間は、記録した開始日で試した結果を出す（前回のずれは本当に比べたものだけ） */
 export function accuracyReport(records: PredictionRecord[], starts: DateKey[], notes: CycleNotes = {}): AccuracyReport {
-  const real = buildReport(records);
+  const real = buildReport(records.filter(({ basedOn }) => !notes.skipped?.has(basedOn)));
   if (real.meanAbsErrorDays !== null) return real;
   const trial = buildReport(backtestRecords(starts, notes));
   return trial.meanAbsErrorDays === null ? real : { ...trial, latest: real.latest, trial: true };
