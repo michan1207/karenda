@@ -507,7 +507,7 @@ describe('records that look irregular', () => {
     expect(screen.getByText(/^外すのは、15日より短い・45日より長い間隔（記録の抜けや重なりかもしれません）/)).toBeTruthy();
     expect(screen.getByText('2026年5月29日〜2026年7月28日　60日（間隔が長すぎる）')).toBeTruthy();
     expect(screen.getByText('2026年8月25日〜2026年9月4日　10日（間隔が短すぎる）')).toBeTruthy();
-    expect(screen.getByText('9月4日（金）〜')).toBeTruthy();
+    expect(screen.getByText('2026年9月4日〜')).toBeTruthy();
   });
 
   it('takes a month without a period into the prediction from settings, and takes the mark off', async () => {

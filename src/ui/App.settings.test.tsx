@@ -250,12 +250,12 @@ describe('settings', () => {
 
   it('lists records newest first and removes one', async () => {
     const { db } = await openSettings();
-    expect(screen.getByText('9月28日（月）〜')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('9月28日（月）の記録を消す'));
-    expect(screen.getByText('9月28日（月）の記録を消します。予測も変わります。')).toBeTruthy();
+    expect(screen.getByText('2026年9月28日〜')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('2026年9月28日の記録を消す'));
+    expect(screen.getByText('2026年9月28日の記録を消します。予測も変わります。')).toBeTruthy();
     await fireEvent.press(screen.getByText('やめる'));
     expect(await listPeriodStarts(db)).toEqual(REGULAR);
-    await fireEvent.press(screen.getByLabelText('9月28日（月）の記録を消す'));
+    await fireEvent.press(screen.getByLabelText('2026年9月28日の記録を消す'));
     await fireEvent.press(screen.getByText('記録を消す'));
     expect(await listPeriodStarts(db)).toEqual(REGULAR.slice(0, 3));
   });
