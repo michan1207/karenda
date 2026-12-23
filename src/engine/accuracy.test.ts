@@ -90,6 +90,15 @@ describe('backtestRecords', () => {
 });
 
 describe('accuracyReport', () => {
+  // ふだん22日の人が1回来ないと44日。45日以内でも、来なかった月をはさんだ間隔は比べない
+  it('leaves out a gap marked as having a month without a period', () => {
+    const starts = ['2026-05-01', '2026-05-23', '2026-06-14', '2026-07-06', '2026-08-19'];
+    const notes = { skipped: new Set(['2026-07-06']) };
+    const compared = { ...snapshotPrediction(predictCycle(starts.slice(0, 4)), '2026-07-06')!, actualStart: '2026-08-19', absErrorDays: 22 };
+    expect(backtestRecords(starts, notes).map(({ actualStart }) => actualStart)).not.toContain('2026-08-19');
+    expect(accuracyReport([compared], starts, notes).latest).toBeNull();
+  });
+
   const history = ['2026-07-06', '2026-08-03', '2026-08-31', '2026-09-30'];
 
   it('uses the past records as a trial until enough real comparisons are made', () => {
