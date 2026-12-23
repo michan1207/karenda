@@ -273,6 +273,12 @@ describe('answering an alert', () => {
     );
   });
 
+  it('takes the same answer twice (a double press) as one', async () => {
+    expect(await applyDecision(db, [trip], { kind: 'resolve', resolution: 'shifted' })).toBe(true);
+    expect(await applyDecision(db, [trip], { kind: 'resolve', resolution: 'shifted' })).toBe(false);
+    expect((await getConflictStatuses(db)).get('trip')).toEqual({ state: 'resolved', resolution: 'shifted' });
+  });
+
   it('saves nothing when one of the alerts cannot move forward', async () => {
     await saveConflictStatus(db, 'talk', '2026-10-29', { state: 'resolved', resolution: 'shifted' });
     await expect(applyDecision(db, [trip, talk], { kind: 'resolve', resolution: 'prepared' })).rejects.toThrow();
@@ -669,6 +675,7 @@ describe('period end days', () => {
 describe('pill periods', () => {
   it('keeps when the pill was started and stopped, one period at a time', async () => {
     await startPill(db, '2026-09-01');
+    await startPill(db, '2026-09-01'); // 続けて2回押しても1回と同じ
     await expect(startPill(db, '2026-10-01')).rejects.toThrow();
     await expect(endPill(db, '2026-09-01', '2026-08-31')).rejects.toThrow();
     await endPill(db, '2026-09-01', '2026-09-20');

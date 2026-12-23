@@ -435,8 +435,7 @@ export function useKarenda({ loadDatabase, calendar, notifier, askReview, files,
       }),
     resolve: (eventId, date, resolution) =>
       withDb(async (opened) => {
-        await applyDecision(opened, [{ eventId, date }], { kind: 'resolve', resolution });
-        track('conflict_resolved', { resolution });
+        if (await applyDecision(opened, [{ eventId, date }], { kind: 'resolve', resolution })) track('conflict_resolved', { resolution });
       }),
     undoResolve: (eventId, date, before) => withDb((opened) => saveConflictStatus(opened, eventId, date, before)),
     exportBackup: async (passphrase, today) => {
