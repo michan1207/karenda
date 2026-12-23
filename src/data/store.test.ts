@@ -652,6 +652,17 @@ describe('period end days', () => {
     await restoreData(db, data, 'preferFile');
     expect(await listPeriodEnds(db)).toEqual(new Map([['2026-09-01', '2026-09-07']]));
   });
+
+  it('still reads a backup made while a start was inside a period with an end day, dropping only that end day', async () => {
+    await setPeriodEnd(db, '2026-09-01', '2026-09-07');
+    await setPeriodEnd(db, '2026-09-29', '2026-10-03');
+    await recordPeriodStart(db, '2026-09-05');
+    const read = readExport(JSON.stringify(await exportData(db)));
+    expect(read).toMatchObject({
+      ok: true,
+      data: { periodStarts: ['2026-09-01', '2026-09-05', '2026-09-29'], periodEnds: [{ start: '2026-09-29', end: '2026-10-03' }] },
+    });
+  });
 });
 
 describe('pill periods', () => {
@@ -985,11 +996,6 @@ describe('reading an exported file back', () => {
     ['a shift period that ends before it starts', JSON.stringify({ ...full, shiftPeriods: [{ start: '2026-08-10', end: '2026-08-01' }] }), 'broken'],
     ['a pill period that ends before it starts', JSON.stringify({ ...full, pillPeriods: [{ start: '2026-10-10', end: '2026-10-01' }] }), 'broken'],
     ['a shifted mark on a day that is not a start', JSON.stringify({ ...full, shiftedStarts: ['2026-10-02'] }), 'broken'],
-    [
-      'an end day on the next start',
-      JSON.stringify({ ...full, periodStarts: ['2026-10-01', '2026-10-29'], periodEnds: [{ start: '2026-10-01', end: '2026-10-29' }] }),
-      'broken',
-    ],
     ['a condition with an unknown symptom', JSON.stringify({ ...full, dailyChecks: [{ date: '2026-10-20', answer: 'hard', symptoms: ['fever'] }] }), 'broken'],
     ['an answer with an unknown time of the cycle', JSON.stringify({ ...full, reviews: [{ ...full.reviews[0], phase: 'luteal' }] }), 'broken'],
     ['a new file without its settings', JSON.stringify({ ...full, flags: undefined }), 'broken'],
