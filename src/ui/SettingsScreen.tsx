@@ -24,7 +24,7 @@ import { CALENDAR_NOTE, NOTIFY_HOUR, outboundCount, PRIVACY_FACTS, STORED_DATA }
 import { BackupPanel } from './BackupPanel';
 import { PillPanel } from './PillPanel';
 import { BIOMETRIC, Button, Chip, Confirm, Decorations, Input, Notice, PASSCODE, Ribbon, Section, Text } from './components';
-import { dayTitle, fullDate, pmsBasis, shortDate, skippedLine } from './format';
+import { fullDate, pmsBasis, shortDate, skippedLine } from './format';
 import { radius, useColors } from './theme';
 import type { Karenda } from './useKarenda';
 
@@ -103,13 +103,13 @@ export function SettingsScreen({ k, today }: Props) {
           [...k.starts].reverse().map((start) => (
             <Confirm
               key={start}
-              message={`${dayTitle(start)}の記録を消します。予測も変わります。`}
+              message={`${fullDate(start)}の記録を消します。予測も変わります。`}
               label="記録を消す"
               onConfirm={() => k.removeStart(start)}
               trigger={(ask) => (
                 <View style={styles.row}>
-                  <Text style={[styles.rowLabel, { color: colors.text }]}>{dayTitle(start)}〜</Text>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`${dayTitle(start)}の記録を消す`} onPress={ask} hitSlop={8}>
+                  <Text style={[styles.rowLabel, { color: colors.text }]}>{fullDate(start)}〜</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${fullDate(start)}の記録を消す`} onPress={ask} hitSlop={8}>
                     <Text style={[styles.remove, { color: colors.danger }]}>消す</Text>
                   </Pressable>
                 </View>
