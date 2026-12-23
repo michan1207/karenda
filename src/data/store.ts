@@ -783,7 +783,8 @@ export async function restoreData(db: Database, data: ExportedData, mode: Restor
     for (const review of data.reviews) {
       await db.runAsync(
         'INSERT OR IGNORE INTO event_reviews (event_id, date, phase, answer, answered_at) VALUES (?, ?, ?, ?, ?)',
-        movedIds.get(review.eventId) ?? review.eventId,
+        // 消した予定への答えは、新しい予定と同じ ID にならないよう名前を変えて残す
+        movedIds.get(review.eventId) ?? review.eventId.replace(/^manual:/, 'removed:'),
         review.date,
         review.phase,
         review.answer,

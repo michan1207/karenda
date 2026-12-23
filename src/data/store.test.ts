@@ -26,6 +26,7 @@ import {
   listDailyChecks,
   listPeriodEnds,
   listPeriodStarts,
+  listReviewAnswers,
   listPredictionRecords,
   listDeferrals,
   listReviewed,
@@ -895,6 +896,24 @@ describe('reading an exported file back', () => {
     expect(after.manualEvents[1].id).not.toBe('manual:2');
     expect(await db.getAllAsync('SELECT event_id FROM event_reviews')).toEqual([{ event_id: after.manualEvents[1].id }]);
     expect([await isLockEnabled(db), await isHideMode(db), await isNotifyEnabled(db), await isSoonEnabled(db)]).toEqual([true, true, false, false]);
+  });
+
+  it('does not give the answer of a removed event to another event that takes its ID', async () => {
+    await addManualEvent(db, { title: '通院', date: '2026-10-22', weight: 'normal', color: 'blue' });
+    await answerReview(db, { eventId: 'manual:1', title: '通院', date: '2026-10-22', phase: 'pms', risk: 'medium' }, 'hard');
+    await removeManualEvent(db, 'manual:1');
+    await addManualEvent(db, { title: '発表', date: '2026-10-23', weight: 'heavy', color: 'orange' });
+    const read = readExport(await exported());
+    if (!read.ok) throw new Error(read.reason);
+
+    db = createTestDatabase(); // 新しい端末
+    await migrate(db);
+    await restoreData(db, read.data, 'replace');
+    const { manualEvents, reviewed } = await loadState(db);
+    expect(manualEvents).toMatchObject([{ id: 'manual:1', title: '発表' }]);
+    expect(reviewed.has('manual:1')).toBe(false);
+    // 答えそのものは、日数の推定に使うので残す
+    expect(await listReviewAnswers(db)).toMatchObject([{ date: '2026-10-22', answer: 'hard' }]);
   });
 
   it('can add the file’s records to the ones already here, keeping these settings', async () => {

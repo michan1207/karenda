@@ -41,6 +41,7 @@
 - @noble は ESM だけなので、Jest の `transformIgnorePatterns` に `@noble` を足してある
 - ファイルの受け渡しは `BackupFiles`（`backupFiles.ts`。share=一時置き場に書いて共有メニュー→消す、pick=ファイルを選んで中身を返す→消す）。画面テストは偽物を渡す
 - 平文の書き出しは廃止（2026-10-30）。鍵のかかっていない古い書き出しは、読み込みだけできる
+- 2026-12-23 バックアップを戻す時、消した予定（`manual:N`）への「どうだった？」の答えは ID を `removed:N` に変えて残す（新しい予定が同じ N を使い、答えた扱いになるのを防ぐ）
 
 ## アプリのロック（lock.ts、expo-local-authentication）
 - 切り替え画面（2026-12-23）: ロックがオンの間は中身を出さない。iPhone は App.tsx が `inactive` でおおう。Android は自前の部品 `modules/screen-cover`（13以上は setRecentsScreenshotEnabled、12以前は FLAG_SECURE＝スクリーンショットも撮れない）。expo-screen-capture は、Android 14 以上でスクリーンショットのたびに「検出しました」と出て、写真の許可も付くので使わない
