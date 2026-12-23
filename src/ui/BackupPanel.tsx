@@ -139,7 +139,7 @@ export function BackupPanel({ k, today }: { k: Karenda; today: DateKey }) {
           </Text>
           {busy && <Busy text="鍵をかけています。少し時間がかかります…" />}
           <Button label="書き出す" onPress={exportNow} disabled={!canExport || busy} />
-          <Button kind="secondary" label="やめる" onPress={() => reset()} />
+          <Button kind="secondary" label="やめる" onPress={() => reset()} disabled={busy} />
         </>
       )}
 
@@ -148,7 +148,7 @@ export function BackupPanel({ k, today }: { k: Karenda; today: DateKey }) {
           <Passphrase label="バックアップのパスワード" value={passphrase} onChange={setPassphrase} onSubmit={unlock} />
           {busy && <Busy text="鍵を開けています。少し時間がかかります…" />}
           <Button label="開く" onPress={unlock} disabled={!passphrase || busy} />
-          <Button kind="secondary" label="やめる" onPress={() => reset()} />
+          <Button kind="secondary" label="やめる" onPress={() => reset()} disabled={busy} />
         </>
       )}
 
@@ -165,7 +165,7 @@ export function BackupPanel({ k, today }: { k: Karenda; today: DateKey }) {
             onConfirm={() => restore('replace')}
             trigger={(ask) => <Button kind="danger" label="ファイルの内容に置き換える" onPress={ask} disabled={busy} />}
           />
-          <Button kind="secondary" label="やめる" onPress={() => reset()} />
+          <Button kind="secondary" label="やめる" onPress={() => reset()} disabled={busy} />
         </>
       )}
 
