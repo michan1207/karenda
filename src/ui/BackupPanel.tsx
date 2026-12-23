@@ -56,7 +56,7 @@ export function BackupPanel({ k, today }: { k: Karenda; today: DateKey }) {
     setBusy(true);
     try {
       await k.exportBackup(passphrase, today);
-      reset({ text: 'バックアップを作りました。保存した場所とパスワードは、なくさないようにしてください。' });
+      reset({ text: 'バックアップを作りました。保存した場所とパスワードは、なくさないようにしてください。保存先を選ばずに閉じた時は、もう一度書き出してください。' });
     } catch {
       setMessage({ text: '書き出せませんでした。もう一度お試しください。', error: true });
     }

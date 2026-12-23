@@ -113,6 +113,7 @@ export function fakeFiles(picked: string | null = null) {
   return {
     share: jest.fn(async (_text: string, _name: string) => {}),
     pick: jest.fn(async () => picked),
+    clear: jest.fn(() => {}),
   } satisfies BackupFiles;
 }
 
