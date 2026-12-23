@@ -521,6 +521,16 @@ describe('records that look irregular', () => {
     await waitFor(() => expect(screen.queryByText('来なかった印を外す')).toBeNull());
   });
 
+  it('does not offer to end a period inside a gap marked as a month without one', async () => {
+    // 10/10 は前の開始日から41日目。終わりの日として選べる日でも、来なかった印をつけたら出さない
+    await setup({ starts: ['2026-08-31'] });
+    await fireEvent.press(await screen.findByLabelText(/^10月10日（土）/));
+    expect(screen.getByText('生理の終わりとして記録')).toBeTruthy();
+    await fireEvent.press(screen.getByText('この間、生理は来なかった'));
+    expect(await screen.findByText('来なかった印を外す')).toBeTruthy();
+    expect(screen.queryByText('生理の終わりとして記録')).toBeNull();
+  });
+
   it('has no such section when nothing was left out', async () => {
     await setup();
     await fireEvent.press(await screen.findByText('設定'));
