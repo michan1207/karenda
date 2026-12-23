@@ -281,6 +281,12 @@ export function useKarenda({ loadDatabase, calendar, notifier, askReview, files,
     if (await authenticator.authenticate().catch(() => false)) setUnlocked(true);
   }, [authenticator]);
 
+  // 隠せなくてもロックは効くので、失敗しても止めない
+  const { lockEnabled } = stored;
+  useEffect(() => {
+    if (status === 'ready') authenticator.coverInSwitcher(lockEnabled).catch(() => {});
+  }, [status, lockEnabled, authenticator]);
+
   // 開いた時に一度だけ、こちらから本人確認を出す
   const askedAtStart = useRef(false);
   useEffect(() => {

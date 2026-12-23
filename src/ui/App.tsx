@@ -68,6 +68,8 @@ export function Main({
   const k = useKarenda({ loadDatabase, calendar, notifier, askReview, files, authenticator });
   const [tab, setTab] = useState<Tab>('calendar');
   const [day, setDay] = useState(today);
+  // iPhone はアプリの切り替え画面を開くと inactive になる。ロックがオンなら、その間は中身をおおう
+  const [covered, setCovered] = useState(false);
   // 通知の「代替日を見る」で開いた時は、別の日の候補があるお知らせを見せる
   const [alertsRequested, setAlertsRequested] = useState(k.alertsRequested);
   if (alertsRequested !== k.alertsRequested) {
@@ -77,6 +79,7 @@ export function Main({
   // 開いたまま日をまたいで戻った時に「今日」を進める（iPhone はアプリを何日もメモリに残す）
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
+      setCovered(state !== 'active');
       if (state === 'active') setDay(today());
     });
     return () => subscription.remove();
@@ -144,6 +147,7 @@ export function Main({
         </View>
       )}
       <View style={styles.column}>{body}</View>
+      {covered && k.lockEnabled && <View testID="cover" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} />}
       <StatusBar style="auto" />
     </SafeAreaView>
   );

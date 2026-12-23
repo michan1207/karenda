@@ -88,7 +88,7 @@ export function fakeNotifier(granted = true, exact: boolean | null = null) {
 }
 
 /** アプリの状態が変わった時の動き。AppState は jest の偽物なので、外されていない受け取り口を直接呼ぶ */
-export async function sendAppState(state: 'active' | 'background') {
+export async function sendAppState(state: 'active' | 'inactive' | 'background') {
   const { calls, results } = jest.mocked(AppState.addEventListener).mock;
   const handlers = calls.filter((_, i) => !results[i].value.remove.mock.calls.length).map(([, handler]) => handler);
   await act(async () => {
@@ -104,6 +104,7 @@ export function fakeAuthenticator(available = true, results: boolean[] = []) {
   return {
     isAvailable: jest.fn(async () => available),
     authenticate: jest.fn(async () => results.shift() ?? true),
+    coverInSwitcher: jest.fn(async (_on: boolean) => {}),
   } satisfies Authenticator;
 }
 

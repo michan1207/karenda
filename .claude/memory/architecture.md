@@ -43,6 +43,7 @@
 - 平文の書き出しは廃止（2026-10-30）。鍵のかかっていない古い書き出しは、読み込みだけできる
 
 ## アプリのロック（lock.ts、expo-local-authentication）
+- 切り替え画面（2026-12-23）: ロックがオンの間は中身を出さない。iPhone は App.tsx が `inactive` でおおう。Android は自前の部品 `modules/screen-cover`（13以上は setRecentsScreenshotEnabled、12以前は FLAG_SECURE＝スクリーンショットも撮れない）。expo-screen-capture は、Android 14 以上でスクリーンショットのたびに「検出しました」と出て、写真の許可も付くので使わない
 - `Authenticator`（isAvailable=Face ID かパスコードがある / authenticate=Face ID、だめならパスコード）。settings の `lock`
 - `useKarenda`: 開いた時に一度だけ本人確認を出す。background に入ったら鍵をかけ、active に戻ったら出す（Face ID の画面は inactive だけなので繰り返さない）。パスコードが外された iPhone では締め出さずに開ける
 - Face ID の説明文は app.json の expo-local-authentication プラグイン（新しいビルドで反映）。Expo Go ではパスコードになることがある
