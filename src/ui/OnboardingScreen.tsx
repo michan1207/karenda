@@ -3,7 +3,7 @@ import { ReactNode, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { outboundCount } from '../data';
-import { DateKey, fromDateKey, predictCycle, predictedPeriod, toDateKey } from '../engine';
+import { comingPeriod, DateKey, fromDateKey, predictCycle, toDateKey } from '../engine';
 import { Button, Card, Decorations, Heart, Mascot, MASCOT_NAME, Ribbon, Text } from './components';
 import { dayTitle, predictionLines } from './format';
 import { useColors } from './theme';
@@ -77,7 +77,7 @@ export function OnboardingScreen({ k, today }: { k: Karenda; today: DateKey }) {
       {step === 3 && (
         <Step title="次の生理の予測">
           {prediction ? (
-            predictionLines(prediction, predictedPeriod(prediction, 1)).map((line, i) => (
+            predictionLines(prediction, comingPeriod(prediction, today)).map((line, i) => (
               <Text key={line} style={[styles.body, { color: i === 0 ? colors.text : colors.muted }]}>
                 {line}
               </Text>
