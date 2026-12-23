@@ -26,6 +26,11 @@ describe('detectConflicts', () => {
     expect(alert.reasonText).toBe('終日の移動を伴う予定で、生理2日目と重なる見込みです。');
   });
 
+  it('still alerts for an event marked heavy when a light one with the same title is next to it', () => {
+    const alerts = detect([ev('1', '買い物', '2026-09-29'), ev('2', '買い物', '2026-09-29', { weight: 'heavy' })]);
+    expect(alerts.map((alert) => alert.eventId)).toEqual(['2']);
+  });
+
   it('treats an all-day day off as heavy only on the dark-pink period days', () => {
     // 2026-11-01 オーナー決定: お休みの言葉の終日の予定も、生理ヘビー期と重なる日は重い予定
     expect(detect([ev('1', '休み', '2026-09-29', { allDay: true })])).toMatchObject([{ date: '2026-09-29', grade: 'A', risk: 'high' }]);
