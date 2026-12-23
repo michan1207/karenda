@@ -354,7 +354,8 @@ describe('settings', () => {
   });
 
   it('deletes everything only after confirming, then shows the first-run guide', async () => {
-    const { db, notifier } = await openSettings();
+    const { db, notifier, files } = await openSettings();
+    files.clear.mockClear();
     await fireEvent.press(screen.getByText('すべてのデータを削除'));
     await fireEvent.press(screen.getByText('やめる'));
     expect(await listPeriodStarts(db)).toEqual(REGULAR);
@@ -363,6 +364,7 @@ describe('settings', () => {
     await fireEvent.press(screen.getByText('すべて削除する'));
     expect(await screen.findByText('はじめる')).toBeTruthy();
     expect(await listPeriodStarts(db)).toEqual([]);
+    expect(files.clear).toHaveBeenCalled();
     // 予定名の入った予約が、削除のあとに届かない
     expect(notifier.replaceAll).toHaveBeenLastCalledWith([]);
   });

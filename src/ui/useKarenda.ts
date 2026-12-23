@@ -268,6 +268,9 @@ export function useKarenda({ loadDatabase, calendar, notifier, askReview, files,
     return () => subscription.remove();
   }, [status, onboarded, notifyEnabled, calendar, notifier, readExactAlarm]);
 
+  // 前に書き出したバックアップを、端末の一時置き場に残さない
+  useEffect(() => files.clear(), [files]);
+
   const [unlocked, setUnlocked] = useState(false);
   const locked = stored.lockEnabled && !unlocked;
   const lockedRef = useRef(locked);
@@ -458,6 +461,7 @@ export function useKarenda({ loadDatabase, calendar, notifier, askReview, files,
     },
     deleteAll: async () => {
       await withDb(deleteAllData);
+      files.clear();
       // 案内からやり直しになると予約の組み直しが止まるので、予定名入りの予約をここで消す
       await notifier.replaceAll([]);
     },

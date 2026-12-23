@@ -39,7 +39,7 @@
 - `encryptBackup(text, passphrase)` → JSON（app/kind/version/kdf/iterations/salt/nonce/ciphertext、hex）。鍵は PBKDF2-SHA256（@noble/hashes、パスワードは NFKC でそろえる）、暗号は AES-256-GCM（@noble/ciphers）、乱数だけ expo-crypto
 - `openBackup(fileText, passphrase)` は例外を投げず理由を返す（broken / notCocomia / notEncrypted / newer / wrongPassphrase）。回数はその端末で約2秒かかる回数を測って決める（1万〜60万。iPhone の Expo Go で10万回が約19秒だったため。ファイルに回数を書くので古いファイルも開ける）
 - @noble は ESM だけなので、Jest の `transformIgnorePatterns` に `@noble` を足してある
-- ファイルの受け渡しは `BackupFiles`（`backupFiles.ts`。share=一時置き場に書いて共有メニュー→消す、pick=ファイルを選んで中身を返す→消す）。画面テストは偽物を渡す
+- ファイルの受け渡しは `BackupFiles`（`backupFiles.ts`。share=一時置き場に書いて共有メニュー→iPhone はすぐ消す。Android は保存先のアプリがあとから読むことがあるので、次に開いた時・次の書き出し・全データ削除で `clear` が消す（2026-12-23）、pick=ファイルを選んで中身を返す→消す）。画面テストは偽物を渡す
 - 平文の書き出しは廃止（2026-10-30）。鍵のかかっていない古い書き出しは、読み込みだけできる
 - 2026-12-23 バックアップを戻す時、消した予定（`manual:N`）への「どうだった？」の答えは ID を `removed:N` に変えて残す（新しい予定が同じ N を使い、答えた扱いになるのを防ぐ）
 
