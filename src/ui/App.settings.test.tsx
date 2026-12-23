@@ -282,6 +282,25 @@ describe('settings', () => {
     expect(opened.ok && JSON.parse(opened.text).periodStarts).toEqual(REGULAR);
   });
 
+  it('cannot be cancelled halfway while a backup is being made', async () => {
+    const files = fakeFiles();
+    let finish = () => {};
+    files.share.mockImplementation(() => new Promise<void>((done) => (finish = done)));
+    await openSettings({ files });
+    await fireEvent.press(screen.getByText('暗号化して書き出す'));
+    await fireEvent.changeText(screen.getByLabelText('パスワード'), 'すみれ色の朝ごはん');
+    await fireEvent.changeText(screen.getByLabelText('パスワード（もう一度）'), 'すみれ色の朝ごはん');
+    // 押す操作は処理の終わりまで待つので、待たずに途中の画面を見る
+    const exporting = fireEvent.press(screen.getByText('書き出す'));
+    await waitFor(() => expect(files.share).toHaveBeenCalled(), { timeout: 15_000 });
+    // 閉じても処理は止まらないので、終わるまで閉じさせない
+    await fireEvent.press(screen.getByText('やめる'));
+    expect(screen.getByLabelText('パスワード')).toBeTruthy();
+    finish();
+    await exporting;
+    expect(await screen.findByText(/バックアップを作りました/)).toBeTruthy();
+  });
+
   const locked = (starts: string[]) =>
     encryptBackup(
       JSON.stringify({
