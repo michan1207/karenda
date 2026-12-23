@@ -114,7 +114,7 @@ describe('settings', () => {
   });
 
   it('opens the privacy policy in the browser', async () => {
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue();
     await openSettings();
     await fireEvent.press(screen.getByText('プライバシーポリシーをブラウザで開く'));
     expect(openURL).toHaveBeenCalledWith('https://michan1207.github.io/karenda/privacy.html');
