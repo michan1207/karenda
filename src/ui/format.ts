@@ -1,4 +1,17 @@
-import { CalendarEvent, CyclePrediction, DateKey, fromDateKey, Grade, PredictedPeriod, Risk, ZoneDay } from '../engine';
+import {
+  AccuracyReport,
+  CalendarEvent,
+  CyclePrediction,
+  DateKey,
+  DEFAULT_PMS,
+  fromDateKey,
+  Grade,
+  PMS_CYCLES,
+  PmsEstimate,
+  PredictedPeriod,
+  Risk,
+  ZoneDay,
+} from '../engine';
 
 export const WEEKDAYS = ['月', '火', '水', '木', '金', '土', '日'];
 
@@ -50,6 +63,20 @@ export function predictionLines(prediction: CyclePrediction, period: PredictedPe
     return [window, `直近${prediction.cyclesUsed}周期のばらつきが大きく、幅が広めです。予定は余裕をもって組んでください。`];
   }
   return [window, `直近${prediction.cyclesUsed}周期のばらつきから計算した目安です。`];
+}
+
+/** 予測の行に添える当たり具合。比べた回数が足りない間は null（設定の「予測の当たり具合」と同じ数字） */
+export function accuracyLine({ n, within1DayRate, meanAbsErrorDays, trial }: AccuracyReport): string | null {
+  if (within1DayRate === null || meanAbsErrorDays === null) return null;
+  const hits = `直近${n}回のうち${Math.round(within1DayRate * n)}回が1日以内`;
+  return `${trial ? '記録した開始日で試すと、' : 'これまでの予測は、'}${hits}でした（平均のずれ${meanAbsErrorDays.toFixed(1)}日）。`;
+}
+
+/** 推定の根拠。推定できない間は、あと何がそろえば変わるか */
+export function pmsBasis({ source, observations }: PmsEstimate): string {
+  if (source === 'auto') return `過去${PMS_CYCLES}周期の体調評価から推定しています。変わるのはこれからの予測だけです。`;
+  if (observations >= PMS_CYCLES) return `周期ごとの差が大きいので、${DEFAULT_PMS.daysBefore}日前のままにしています。`;
+  return `体調の記録や「どうだった？」の答えがたまると、あなたに合わせた日数に変わります（今は${observations}／${PMS_CYCLES}周期分）。`;
 }
 
 /** 来なかった印をつけた間の説明。カレンダーと設定で同じ文にする。押すとボタンが消えて「出ない」と迷うので、記録済みと先に言う */

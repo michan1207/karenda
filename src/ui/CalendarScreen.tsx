@@ -37,7 +37,7 @@ import { DateField } from './DateField';
 import { DayCell, Legend, MedicineMark } from './DayCell';
 import { AlertMark, Button, Card, Confirm, Decorations, MascotSays, Notice, PillHeading, Ribbon, Text } from './components';
 import { DigestCard } from './DigestCard';
-import { dayTitle, gradeLabel, predictionLines, riskLabel, skippedLine, timeRange, titleOf, WEEKDAYS, zoneLabel } from './format';
+import { accuracyLine, dayTitle, gradeLabel, pmsBasis, predictionLines, riskLabel, skippedLine, timeRange, titleOf, WEEKDAYS, zoneLabel } from './format';
 import { ManualEventForm } from './ManualEventForm';
 import { mascotLine } from './mascotLines';
 import { MoodNotesCard } from './MoodNotesCard';
@@ -112,6 +112,14 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
   const askDay = dayToCheck(today, k.checks);
   const phase = periodPhase(selected, guard.zones);
   const selectedZone = guard.zones.get(selected);
+  // 予測の日には、どれくらい信じてよいかの根拠を1行だけ足す（PMSの日は学びの進み、生理の日は当たり具合）
+  const basis = !selectedZone?.predicted
+    ? null
+    : selectedZone.zone !== 'pms'
+      ? accuracyLine(k.accuracy)
+      : k.pms.source === 'manual'
+        ? null
+        : pmsBasis(k.pms);
   const scroll = useRef<ScrollViewInstance>(null);
 
   return (
@@ -212,6 +220,7 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
               {line}
             </Text>
           ))}
+        {basis && <Text style={[styles.detailText, { color: colors.muted }]}>{basis}</Text>}
         {hidden ? null : isRecorded ? (
           <>
             <Confirm

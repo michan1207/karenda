@@ -145,6 +145,24 @@ describe('calendar', () => {
     expect(screen.queryByText(/次の生理は/)).toBeNull();
   });
 
+  it('shows how often predictions came close on period days, and what the PMS days are based on', async () => {
+    await setup();
+    await fireEvent.press(await screen.findByLabelText(/^10月25日（日）、生理の時期（予測）/));
+    // 4回の開始日だと、比べられるのは後ろの3回
+    expect(screen.getByText('記録した開始日で試すと、直近3回のうち3回が1日以内でした（平均のずれ0.0日）。')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText(/^10月20日（火）、PMSの時期（予測）/));
+    expect(screen.queryByText(/平均のずれ/)).toBeNull();
+    expect(screen.getByText(/今は0／6周期分/)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('10月5日（月）'));
+    expect(screen.queryByText(/周期分/)).toBeNull();
+  });
+
+  it('keeps quiet about past predictions while there are too few to compare', async () => {
+    await setup({ starts: ['2026-09-28'] });
+    await fireEvent.press(await screen.findByLabelText(/^10月26日（月）、生理の時期（予測）|^10月26日（月）、生理1日目（予測）/));
+    expect(screen.queryByText(/1日以内でした/)).toBeNull();
+  });
+
   it('says a prediction from too few records is an assumption', async () => {
     await setup({ starts: ['2026-09-28'] });
     expect(await screen.findByText('次の生理は10/24〜10/28ごろ（確信度：低）')).toBeTruthy();
