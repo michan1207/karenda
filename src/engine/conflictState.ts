@@ -1,3 +1,6 @@
+import type { CalendarEvent } from './conflicts';
+import { idsOf } from './series';
+
 /** お知らせの状態。未確認 → 確認済み → 対応済み の順にだけ進む */
 export type ConflictState = 'unreviewed' | 'acknowledged' | 'resolved';
 /** 対応済みにした時に、何をしたか。ずらした / 準備した / 断った / そのまま迎えた */
@@ -24,3 +27,7 @@ export function advanceStatus(current: ConflictStatus, to: ConflictState, resolu
  * お知らせの日は予測が動くとずれるので、鍵に入れない
  */
 export const statusOf = (statuses: Map<string, ConflictStatus>, eventId: string): ConflictStatus => statuses.get(eventId) ?? UNREVIEWED;
+
+/** お知らせの予定の状態。続く予定をまとめたものは、どの日のIDで残した状態でも引く */
+export const statusOfEvent = (statuses: Map<string, ConflictStatus>, event: CalendarEvent): ConflictStatus =>
+  statusOf(statuses, idsOf(event).find((id) => statuses.has(id)) ?? event.id);
