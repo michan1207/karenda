@@ -8,7 +8,6 @@ import {
   CycleStats,
   DateKey,
   DAY_REMINDER_AT,
-  DEFAULT_PMS,
   ExcludedInterval,
   LEAD_DAYS,
   LEARN_AFTER,
@@ -16,9 +15,7 @@ import {
   MAX_PER_ALERT,
   MAX_PLAUSIBLE,
   MIN_PLAUSIBLE,
-  PMS_CYCLES,
   RECENT_CYCLES,
-  PmsEstimate,
   predictCycle,
   RiskKeywords,
   SOON_MINUTES,
@@ -27,7 +24,7 @@ import { CALENDAR_NOTE, NOTIFY_HOUR, outboundCount, PRIVACY_FACTS, STORED_DATA }
 import { BackupPanel } from './BackupPanel';
 import { PillPanel } from './PillPanel';
 import { BIOMETRIC, Button, Chip, Confirm, Decorations, Input, Notice, PASSCODE, Ribbon, Section, Text } from './components';
-import { dayTitle, fullDate, shortDate, skippedLine } from './format';
+import { dayTitle, fullDate, pmsBasis, shortDate, skippedLine } from './format';
 import { radius, useColors } from './theme';
 import type { Karenda } from './useKarenda';
 
@@ -512,13 +509,6 @@ function latestLine({ predictedStart, actualStart, errorDays }: NonNullable<Accu
 
 /** 「7日前と3日前」のように、重なる予定の通知が何日前に来るか */
 const leadDays = (grade: keyof typeof LEAD_DAYS) => LEAD_DAYS[grade].map((days) => `${days}日前`).join('と');
-
-/** 推定の根拠。推定できない間は、あと何がそろえば変わるか */
-function pmsBasis({ source, observations }: PmsEstimate): string {
-  if (source === 'auto') return `過去${PMS_CYCLES}周期の体調評価から推定しています。変わるのはこれからの予測だけです。`;
-  if (observations >= PMS_CYCLES) return `周期ごとの差が大きいので、${DEFAULT_PMS.daysBefore}日前のままにしています。`;
-  return `体調の記録や「どうだった？」の答えがたまると、あなたに合わせた日数に変わります（今は${observations}／${PMS_CYCLES}周期分）。`;
-}
 
 function Stepper({
   label,
