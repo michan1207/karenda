@@ -278,6 +278,8 @@ export function useKarenda({ loadDatabase, calendar, notifier, askReview, files,
   const unlock = useCallback(async () => {
     // iPhone のパスコードが外された時は、締め出さずに開ける（記録を守る鍵が iPhone 側に無いため）
     if (!(await authenticator.isAvailable().catch(() => false))) return setUnlocked(true);
+    // Android は裏で本人確認を始めると結果が返らず、次から何度押しても出なくなる。戻った時にあらためて出す
+    if (AppState.currentState === 'background') return;
     if (await authenticator.authenticate().catch(() => false)) setUnlocked(true);
   }, [authenticator]);
 

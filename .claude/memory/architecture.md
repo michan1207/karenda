@@ -44,6 +44,7 @@
 - 2026-12-23 バックアップを戻す時、消した予定（`manual:N`）への「どうだった？」の答えは ID を `removed:N` に変えて残す（新しい予定が同じ N を使い、答えた扱いになるのを防ぐ）
 
 ## アプリのロック（lock.ts、expo-local-authentication）
+- 2026-12-23 裏に回っている間は本人確認を始めない（`AppState.currentState`）。Android は画面が裏にある時に始めると結果が返らず、部品が「確認中」のままになり、アプリを終了するまで「ロックを解除」が効かない（ロックをオンにして最初に離れた時に起きた、A003SH）
 - 切り替え画面（2026-12-23）: ロックがオンの間は中身を出さない。iPhone は App.tsx が `inactive` でおおう。Android は自前の部品 `modules/screen-cover`（13以上は setRecentsScreenshotEnabled、12以前は FLAG_SECURE＝スクリーンショットも撮れない）。expo-screen-capture は、Android 14 以上でスクリーンショットのたびに「検出しました」と出て、写真の許可も付くので使わない
 - `Authenticator`（isAvailable=Face ID かパスコードがある / authenticate=Face ID、だめならパスコード）。settings の `lock`
 - `useKarenda`: 開いた時に一度だけ本人確認を出す。background に入ったら鍵をかけ、active に戻ったら出す（Face ID の画面は inactive だけなので繰り返さない）。パスコードが外された iPhone では締め出さずに開ける
