@@ -116,6 +116,7 @@ export function Main({
               k={k}
               today={day}
               reviews={pendingReviews(reviews.targets, k.reviewed, day)}
+              upcoming={upcoming}
               openAlerts={() => setTab('alerts')}
             />
           )}

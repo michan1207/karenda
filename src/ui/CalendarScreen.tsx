@@ -7,6 +7,7 @@ import {
   AFTER_PERIOD_DAYS,
   riskOnDay,
   computeGuard,
+  ConflictAlert,
   dayToCheck,
   consultReasons,
   consultText,
@@ -37,7 +38,7 @@ import { DateField } from './DateField';
 import { DayCell, Legend, MedicineMark } from './DayCell';
 import { AlertMark, Button, Card, Confirm, Decorations, MascotSays, Notice, PillHeading, Ribbon, Text } from './components';
 import { DigestCard } from './DigestCard';
-import { accuracyLine, dayTitle, gradeLabel, pmsBasis, predictionLines, riskLabel, skippedLine, timeRange, titleOf, WEEKDAYS, zoneLabel } from './format';
+import { accuracyLine, clashLine, dayTitle, gradeLabel, pmsBasis, predictionLines, riskLabel, shortDate, skippedLine, timeRange, titleOf, WEEKDAYS, zoneLabel } from './format';
 import { ManualEventForm } from './ManualEventForm';
 import { mascotLine } from './mascotLines';
 import { MoodNotesCard } from './MoodNotesCard';
@@ -46,7 +47,14 @@ import { radius, useColors } from './theme';
 import { useEvents } from './useEvents';
 import type { Karenda } from './useKarenda';
 
-type Props = { k: Karenda; today: DateKey; reviews: ReviewTarget[]; openAlerts: () => void };
+type Props = {
+  k: Karenda;
+  today: DateKey;
+  reviews: ReviewTarget[];
+  /** 今日から30日先までの、対応済みを除いたお知らせ */
+  upcoming: ConflictAlert[];
+  openAlerts: () => void;
+};
 
 // 隠すモードでは、生理に関わる色・言葉・印を何も出さず、予定だけのカレンダーにする
 const HIDDEN: Guard = { prediction: null, zones: new Map(), alerts: [], actionsOf: () => [] };
@@ -58,14 +66,17 @@ const monthOf = (day: DateKey) => {
 
 const MEDICINES: MedicineMark[] = ['pill', 'shift'];
 
-export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
+export function CalendarScreen({ k, today, reviews, upcoming, openAlerts }: Props) {
   const colors = useColors();
   const [{ year, month }, setMonth] = useState(() => monthOf(today));
   const [selected, setSelected] = useState<DateKey>(today);
-  const showToday = () => {
-    setSelected(today);
-    setMonth(monthOf(today));
+  const show = (day: DateKey) => {
+    setSelected(day);
+    setMonth(monthOf(day));
   };
+  const showToday = () => show(today);
+  // いま記録した日と、押したボタン（上の「今日、生理がきた」か、日の詳細か）。その場所に、次の予測と重なる予定を出す
+  const [justRecorded, setJustRecorded] = useState<{ day: DateKey; from: 'top' | 'detail' } | null>(null);
   // 開いたまま日をまたいだ時、前の「今日」を選んだままなら新しい今日へ移る（昨日の日付で記録しないように）
   const [lastToday, setLastToday] = useState(today);
   if (lastToday !== today) {
@@ -133,6 +144,19 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
         ? null
         : pmsBasis(k.pms);
   const scroll = useRef<ScrollViewInstance>(null);
+  // 記録を消した時・保存できなかった時は出さない
+  const recordedNote = !hidden && guard.prediction && justRecorded && k.starts.includes(justRecorded.day) && (
+    <Notice
+      text={[
+        `${dayTitle(justRecorded.day)}からの生理を記録しました。`,
+        predictionLines(guard.prediction, comingPeriod(guard.prediction, today))[0],
+        (k.access === 'granted' || k.manualEvents.length > 0) && clashLine(upcoming),
+      ]
+        .filter(Boolean)
+        .join('\n')}
+      action={upcoming.length ? { label: `${shortDate(upcoming[0].date)}の予定を見る`, onPress: () => show(upcoming[0].date) } : undefined}
+    />
+  );
 
   return (
     <ScrollView ref={scroll} contentContainerStyle={styles.content} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
@@ -180,10 +204,12 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
           label="今日、生理がきた"
           onPress={() => {
             showToday();
+            setJustRecorded({ day: today, from: 'top' });
             void k.addStart(today);
           }}
         />
       )}
+      {justRecorded?.from === 'top' && recordedNote}
 
       {/* ミアはカレンダーのすぐ上。小さめにして、カレンダーを押し下げすぎない */}
       {!hidden && <MascotSays size={56} text={mascotLine(phase, k.starts.length > 0, selected)} />}
@@ -267,8 +293,15 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
             />
           </>
         ) : selected <= today ? (
-          <Button label="生理開始日として記録" onPress={() => k.addStart(selected)} />
+          <Button
+            label="生理開始日として記録"
+            onPress={() => {
+              setJustRecorded({ day: selected, from: 'detail' });
+              void k.addStart(selected);
+            }}
+          />
         ) : null}
+        {justRecorded?.from === 'detail' && justRecorded.day === selected && recordedNote}
         {!longGap ? null : inSkipped ? (
           <>
             <Text style={[styles.detailText, { color: colors.muted }]}>

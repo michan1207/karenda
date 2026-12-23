@@ -207,6 +207,27 @@ describe('calendar', () => {
     expect(screen.getByText('この日の記録を消す')).toBeTruthy();
   });
 
+  it('shows the next period and the coming clashes right where the record was made, and opens the first one', async () => {
+    await setup({ starts: REGULAR });
+    await fireEvent.press(await screen.findByText('今日、生理がきた'));
+    // 数えるのは、記録し直した予測で重なる予定
+    const note = await screen.findByText(/^10月24日（土）からの生理を記録しました。 次の生理は11\/\d+〜11\/\d+ごろ（確信度：.） この先30日で気をつけたい予定は\d件です（.+「.+」/);
+    expect(note).toBeTruthy();
+    await fireEvent.press(screen.getByText(/の予定を見る$/));
+    expect(await screen.findByText(/^1[01]月\d+日（.）$/)).toBeTruthy();
+    expect(screen.getByText(/^(福岡出張|企画プレゼン)$/)).toBeTruthy();
+  });
+
+  it('says so when nothing clashes after recording a picked day, and drops the note with the record', async () => {
+    await setup({ starts: REGULAR, calendar: fakeCalendar(true, []) });
+    await fireEvent.press(await screen.findByLabelText(/^10月20日（火）/));
+    await fireEvent.press(screen.getByText('生理開始日として記録'));
+    expect(await screen.findByText(/この先30日で、重なる予定はありません。$/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('この日の記録を消す'));
+    await fireEvent.press(screen.getByText('記録を消す'));
+    await waitFor(() => expect(screen.queryByText(/からの生理を記録しました/)).toBeNull());
+  });
+
   it('does not offer the one-press record within 14 days of the last start', async () => {
     await setup({ starts: [...REGULAR, '2026-10-19'] });
     await screen.findByText('この日に予定を入れる');
