@@ -1,6 +1,7 @@
 import { REGULAR, fakeFiles, lastPlanDates, setup } from './testApp';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { randomBytes } from 'node:crypto';
+import { Linking } from 'react-native';
 import {
   addManualEvent,
   addPeriodStart,
@@ -110,6 +111,14 @@ describe('settings', () => {
     expect(screen.queryByText(/^・生理開始日/)).toBeNull();
     await fireEvent.press(screen.getByText('この端末に残すものを見る'));
     expect(screen.getByText('・生理開始日と終わりの日、薬で時期をずらした印、来なかった月の印：次の生理と、気をつける時期を予測するため')).toBeTruthy();
+  });
+
+  it('opens the privacy policy in the browser', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await openSettings();
+    await fireEvent.press(screen.getByText('プライバシーポリシーをブラウザで開く'));
+    expect(openURL).toHaveBeenCalledWith('https://michan1207.github.io/karenda/privacy.html');
+    openURL.mockRestore();
   });
 
   it('says there is not enough data yet instead of showing numbers', async () => {
