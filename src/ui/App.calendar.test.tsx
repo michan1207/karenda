@@ -490,6 +490,14 @@ describe('records that look irregular', () => {
     expect(screen.queryByText(/1回ぶんあいたものとして予測/)).toBeNull();
   });
 
+  it('shows the coming period, not the one before, on the first day of a PMS band when the cycles vary a lot', async () => {
+    // 20日と40日の交互: 平均30日、幅は前後10日。11/22 は 12/9 の生理のPMSだが、近いのは 11/9 のほう
+    await setup({ starts: ['2026-06-12', '2026-07-02', '2026-08-11', '2026-08-31', '2026-10-10'] });
+    await fireEvent.press(await screen.findByLabelText('次の月'));
+    await fireEvent.press(screen.getByLabelText(/^11月22日（日）/));
+    expect(screen.getByText('次の生理は11/29〜12/19ごろ（確信度：低）')).toBeTruthy();
+  });
+
   it('records on the calendar that no period has come since the last one', async () => {
     // 今日は 2026-10-24。前の開始日から54日
     const { db } = await setup({ starts: ['2026-08-31'] });

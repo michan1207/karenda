@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Linking, ScrollView, Share, StyleSheet, View } from 'react-native';
 
-import { Action, addDays, ConflictAlert, ConflictStatus, DateKey, Guard, Impact, monthlyReflection, predictCycle, predictedPeriod, Resolution, statusOf } from '../engine';
+import { Action, addDays, comingPeriod, ConflictAlert, ConflictStatus, DateKey, Guard, Impact, monthlyReflection, predictCycle, Resolution, statusOf } from '../engine';
 import { AlertMark, Button, Card, Chip, Decorations, Input, MascotSays, Notice, PillHeading, Ribbon, Text } from './components';
 import { dayTitle, gradeLabel, shortDate, titleOf } from './format';
 import { FUNNY_TEMPLATES, SERIOUS_TEMPLATES } from './partnerTemplates';
@@ -144,9 +144,7 @@ export function AlertsScreen({ k, today, alerts, actionsOf }: Props) {
 function nextPeriodTemplate(k: Karenda, today: DateKey): [string, string] | null {
   const prediction = k.hideMode ? null : predictCycle(k.starts, k.notes);
   if (!prediction) return null;
-  let n = 1;
-  while (predictedPeriod(prediction, n).latest < today) n++;
-  const { earliest, latest } = predictedPeriod(prediction, n);
+  const { earliest, latest } = comingPeriod(prediction, today);
   return [
     `次の生理は${dayTitle(earliest)}〜${dayTitle(latest)}ごろになりそうです（アプリの目安）。\nそのころの予定は、ゆっくりめにしてもらえると助かります。`,
     '次の生理の目安',
