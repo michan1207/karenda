@@ -26,10 +26,10 @@ export function AlertsScreen({ k, today, alerts, actionsOf }: Props) {
   const line =
     k.starts.length === 0
       ? '生理が始まった日を記録すると、ここでお知らせできるよ'
-      : k.access === 'denied'
-        ? 'カレンダーを見せてもらえると、予定との重なりを調べられるよ'
-        : alerts.length
-          ? `気をつけたい予定が${alerts.length}件あるよ。早めに準備しようね`
+      : alerts.length
+        ? `気をつけたい予定が${alerts.length}件あるよ。早めに準備しようね`
+        : k.access === 'denied'
+          ? 'カレンダーを見せてもらえると、予定との重なりを調べられるよ'
           : '重なる予定はないよ。いい調子！';
 
   return (
