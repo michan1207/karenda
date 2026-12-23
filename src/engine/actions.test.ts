@@ -136,6 +136,20 @@ describe('planActions', () => {
     expect(late.filter((a) => a.kind === 'prepTask').map((a) => a.kind === 'prepTask' && a.text)).toEqual(['前後の予定をゆるめにする', '前の日は早めに休む']);
   });
 
+  it('stops asking for things by a day that has passed', () => {
+    const textsOf = (title: string, today: string) =>
+      actionsFor(ev(title, '2026-10-22'), today).actions.flatMap((a) => (a.kind === 'deadline' || a.kind === 'prepTask' ? [a.text] : []));
+    // 期限の日まではそのまま、次の日からは言い方を変える
+    expect(textsOf('大阪出張', '2026-10-17')[0]).toBe('10月17日までに準備を終えておくと安心です');
+    expect(textsOf('大阪出張', '2026-10-18')).toEqual([
+      '目安の10月17日は過ぎました。いまからでも、できることを選びましょう',
+      '前後の予定をゆるめにする',
+      '前の日は早めに休む',
+    ]);
+    // 当日に「前の日」はもう無い
+    expect(textsOf('大阪出張', '2026-10-22')).not.toContain('前の日は早めに休む');
+  });
+
   it('never names the period or PMS in a message meant for others', () => {
     for (const [title, day] of [
       ['定例会議', '2026-10-26'],
