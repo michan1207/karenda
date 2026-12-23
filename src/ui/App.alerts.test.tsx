@@ -1,7 +1,7 @@
 import { EVENTS, fakeCalendar, setup } from './testApp';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Share } from 'react-native';
-import { getConflictStatuses, listReviewed, saveConflictStatus } from '../data';
+import { addManualEvent, getConflictStatuses, listReviewed, saveConflictStatus } from '../data';
 import { type CalendarEvent } from '../engine';
 
 describe('alerts', () => {
@@ -20,6 +20,18 @@ describe('alerts', () => {
     expect(screen.getByText('確認済み')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('「福岡出張」は準備した'));
     await waitFor(() => expect(screen.queryByText('福岡出張')).toBeNull());
+  });
+
+  it('counts clashes with events put in this app even when the phone calendar is not used', async () => {
+    await setup({
+      calendar: fakeCalendar(false),
+      prepare: async (db) => {
+        await addManualEvent(db, { title: '発表', date: '2026-10-26', weight: 'heavy', color: 'orange' });
+      },
+    });
+    await fireEvent.press(await screen.findByText('お知らせ（1）'));
+    expect(screen.getByText('気をつけたい予定が1件あるよ。早めに準備しようね')).toBeTruthy();
+    expect(screen.queryByText('カレンダーを見せてもらえると、予定との重なりを調べられるよ')).toBeNull();
   });
 
   it('puts the alerts above the partner message samples', async () => {
