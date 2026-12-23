@@ -153,9 +153,13 @@ const MODIFIER_TEXT: Partial<Record<ReasonCode, string>> = {
   longDuration: '長時間の予定で、',
 };
 
-function suggestion(title: string, phase: Exclude<Phase, { kind: 'other' }>, risk: Risk): string {
+function suggestion(title: string, phase: Exclude<Phase, { kind: 'other' }>, risk: Risk, today?: DateKey): string {
   if (phase.kind === 'pms') {
-    return `「${title}」はPMSで集中力が落ちやすい時期です。準備は${monthDay(addDays(phase.windowStart, -1))}までに終わらせておくのがおすすめです。`;
+    const prepBy = addDays(phase.windowStart, -1);
+    // 過ぎた日までの準備は勧めない（終わった予定を見返す時も同じ文なので「いまから」とは言わない）
+    const advice =
+      today && prepBy < today ? '前後の予定をゆるめにしておくと安心です。' : `準備は${monthDay(prepBy)}までに終わらせておくのがおすすめです。`;
+    return `「${title}」はPMSで集中力が落ちやすい時期です。${advice}`;
   }
   if (phase.kind === 'after') {
     return `「${title}」は生理の終わりごろと重なる見込みです。疲れが出やすいと言われているので、前後の予定をゆるめにしておくと安心です。`;
@@ -194,6 +198,7 @@ function judgeDay(
   risk: Risk,
   zones: ZoneMap,
   prediction: CyclePrediction | null,
+  today?: DateKey,
 ): ConflictAlert | null {
   const { phase, modifiers, score } = measure(event, day, risk, zones);
   if (phase.kind === 'other') return null;
@@ -224,7 +229,7 @@ function judgeDay(
     ...(wide ? { confidenceNote: '周期のばらつきが大きく、予測がずれることがあります。' } : {}),
     risk,
     impact: impactOf(event.title),
-    message: suggestion(event.title, phase, risk),
+    message: suggestion(event.title, phase, risk, today),
   };
 }
 
@@ -246,6 +251,7 @@ export function detectConflicts(
   zones: ZoneMap,
   keywords: RiskKeywords = DEFAULT_KEYWORDS,
   prediction: CyclePrediction | null = null,
+  today?: DateKey,
 ): ConflictAlert[] {
   const alerts: ConflictAlert[] = [];
   for (const event of groupSeries(events)) {
@@ -258,7 +264,7 @@ export function detectConflicts(
       days.push({ date: day, score, label: dayLabel(phase), note: dayNote(phase) });
       if (phase.kind !== 'other' && (!peak || raw > peak.raw)) peak = { day, raw };
     }
-    const found = peak && judgeDay(event, peak.day, riskOn(peak.day), zones, prediction);
+    const found = peak && judgeDay(event, peak.day, riskOn(peak.day), zones, prediction, today);
     if (found) alerts.push(days.length > 1 ? { ...found, series: { peakDate: found.date, days } } : found);
   }
   return alerts.sort((a, b) => (a.grade === b.grade ? a.date.localeCompare(b.date) : a.grade === 'A' ? -1 : 1));

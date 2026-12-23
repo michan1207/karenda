@@ -63,7 +63,7 @@ function prepTasks(alert: ConflictAlert, zones: ZoneMap, today: DateKey, inDeadl
     if (!inDeadline) tasks.push(`準備を${monthDay(prepBy)}までに終わらせる`);
   } else if (inPeriod(phase)) tasks.push('鎮痛剤や着替えを用意しておく');
   else tasks.push('前後の予定をゆるめにする');
-  tasks.push('前の日は早めに休む');
+  if (alert.date > today) tasks.push('前の日は早めに休む');
   return tasks;
 }
 
@@ -114,11 +114,12 @@ export function planActions({
   const prepBy = prepByOf(alert, zones);
   // 「25日までに準備を始める」と「24日までに終わらせる」が並ばないよう、PMSの前日が先なら期限を1つにまとめる
   const finish = alert.impact !== 'moveable' && prepBy !== null && prepBy <= leadBy;
-  actions.push(
-    finish
-      ? { kind: 'deadline', resolveBy: prepBy, text: DEADLINE_TEXT.fixed(monthDay(prepBy)), finish }
-      : { kind: 'deadline', resolveBy: leadBy, text: DEADLINE_TEXT[alert.impact](monthDay(leadBy)) },
-  );
+  const resolveBy = finish ? prepBy : leadBy;
+  const text =
+    resolveBy < today
+      ? `目安の${monthDay(resolveBy)}は過ぎました。いまからでも、できることを選びましょう`
+      : DEADLINE_TEXT[finish ? 'fixed' : alert.impact](monthDay(resolveBy));
+  actions.push({ kind: 'deadline', resolveBy, text, ...(finish ? { finish } : {}) });
   for (const text of prepTasks(alert, zones, today, finish)) actions.push({ kind: 'prepTask', text, done: false });
 
   if (alert.impact !== 'fixed') {

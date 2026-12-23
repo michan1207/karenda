@@ -56,3 +56,14 @@ it('colours past recorded periods too, so earlier months show them', () => {
   const guard = computeGuard({ ...base, starts: ['2026-08-03', '2026-08-31', '2026-09-28'], range: { from: '2026-08-01', until: '2026-08-31' } });
   expect(guard.zones.get('2026-08-04')).toMatchObject({ zone: 'heavy', periodDay: 2, predicted: false });
 });
+
+it('names the day to finish preparing only until that day passes', () => {
+  const input = {
+    ...base,
+    starts: ['2026-07-06', '2026-08-03', '2026-08-31', '2026-09-28'],
+    events: [{ id: 'e', title: '出張', start: '2026-10-22', end: '2026-10-22', allDay: false }],
+  };
+  expect(computeGuard({ ...input, today: '2026-10-17' }).alerts[0].message).toContain('準備は10月17日までに');
+  const late = computeGuard({ ...input, today: '2026-10-18' }).alerts[0].message;
+  expect(late).toBe('「出張」はPMSで集中力が落ちやすい時期です。前後の予定をゆるめにしておくと安心です。');
+});

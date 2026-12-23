@@ -42,5 +42,5 @@ export function computeGuard({ starts, ends, notes, settings, keywords, events, 
     }
     return actions;
   };
-  return { prediction, zones, alerts: detectConflicts(events, zones, keywords, prediction), actionsOf };
+  return { prediction, zones, alerts: detectConflicts(events, zones, keywords, prediction, today), actionsOf };
 }
