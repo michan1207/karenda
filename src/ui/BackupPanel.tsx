@@ -215,7 +215,7 @@ function Passphrase({
 
 const styles = StyleSheet.create({
   panel: { gap: 8 },
-  help: { fontSize: 13, lineHeight: 19 },
+  help: { fontSize: 13, lineHeight: 19, flexShrink: 1 },
   summary: { fontSize: 15, fontWeight: '600' },
   busy: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });
