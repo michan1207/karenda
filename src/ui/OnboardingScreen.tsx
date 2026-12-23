@@ -20,6 +20,8 @@ export function OnboardingScreen({ k, today }: { k: Karenda; today: DateKey }) {
   const colors = useColors();
   const [step, setStep] = useState(0);
   const [day, setDay] = useState(today);
+  // 戻って日付を選び直した時は、前に記録した日を消してから記録する（まちがえた日が残らないように）
+  const [recorded, setRecorded] = useState<DateKey | null>(null);
   const next = () => setStep((current) => current + 1);
   useBackButton(step > 0, () => setStep(step - 1));
   const prediction = predictCycle(k.starts);
@@ -66,7 +68,9 @@ export function OnboardingScreen({ k, today }: { k: Karenda; today: DateKey }) {
           <Button
             label="この日を記録する"
             onPress={async () => {
+              if (recorded && recorded !== day) await k.removeStart(recorded);
               await k.addStart(day);
+              setRecorded(day);
               next();
             }}
           />

@@ -1,5 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { BackHandler } from 'react-native';
+import { listPeriodStarts } from '../data';
 
 import { fakeCalendar, sendAppState, setup } from './testApp';
 
@@ -35,6 +36,19 @@ describe('Android back button', () => {
     await pressBack();
     expect(screen.getByText('1 / 5')).toBeTruthy();
     expect(handlers).toHaveLength(0);
+  });
+
+  it('replaces the day recorded in the guide when someone goes back and picks another', async () => {
+    const { db } = await setup({ onboarded: false, starts: [] });
+    await fireEvent.press(await screen.findByText('はじめる'));
+    await fireEvent.press(screen.getByText('次へ'));
+    for (const day of ['2026-10-05', '2026-10-03']) {
+      await fireEvent.changeText(screen.getByLabelText('生理が始まった日'), day);
+      await fireEvent.press(screen.getByText('この日を記録する'));
+      expect(await screen.findByText('4 / 5')).toBeTruthy();
+      expect(await listPeriodStarts(db)).toEqual([day]);
+      await pressBack();
+    }
   });
 
   it('closes the event form first and stays on the calendar', async () => {
