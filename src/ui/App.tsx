@@ -92,8 +92,8 @@ export function Main({
   const unreviewed = upcoming.filter((alert) => stateOf(alert) === 'unreviewed');
   const shown = upcoming.filter((alert) => isShown(alert, day));
   const shownUnreviewed = unreviewed.filter((alert) => isShown(alert, day));
-  const reviewTargets = useReviewTargets(k, day);
-  useNotificationSync(k, unreviewed, next.actionsOf, reviewTargets, day);
+  const reviews = useReviewTargets(k, day);
+  useNotificationSync(k, unreviewed, next.actionsOf, reviews.targets, day, next.loaded && reviews.loaded);
 
   let body;
   if (k.status === 'loading') {
@@ -116,7 +116,7 @@ export function Main({
             <CalendarScreen
               k={k}
               today={day}
-              reviews={pendingReviews(reviewTargets, k.reviewed, day)}
+              reviews={pendingReviews(reviews.targets, k.reviewed, day)}
               openAlerts={() => setTab('alerts')}
             />
           )}

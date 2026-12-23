@@ -10,6 +10,23 @@ describe('notifications', () => {
     expect(lastPlanDates(notifier)).toEqual(['2026-10-24', '2026-11-13', '2026-11-17']);
   });
 
+  // 予定がまだ無い形で組み直すと、時刻を過ぎてまだ出ていない「今日の予定」の予約が消える
+  it('waits for the events to load before touching the reminders already booked', async () => {
+    let load = () => {};
+    const wait = new Promise<void>((resolve) => (load = resolve));
+    const calendar = fakeCalendar(true);
+    calendar.getEvents.mockImplementation(async (from, until) => {
+      await wait;
+      return EVENTS.filter((event) => event.end >= from && event.start <= until);
+    });
+    const { notifier } = await setup({ calendar });
+    await waitFor(() => expect(notifier.requestAccess).toHaveBeenCalled());
+    await act(async () => {});
+    expect(notifier.replaceAll).not.toHaveBeenCalled();
+    await act(async () => load());
+    await waitFor(() => expect(lastPlanDates(notifier)).toContain('2026-11-13'));
+  });
+
   it('tells the day\u2019s timed events in the morning, for the next 7 days', async () => {
     const dentist = { id: 'dentist', title: '歯医者', start: '2026-10-26', end: '2026-10-26', allDay: false, startMinutes: 600, durationMinutes: 60 };
     const { notifier } = await setup({ calendar: fakeCalendar(true, [...EVENTS, dentist]) });

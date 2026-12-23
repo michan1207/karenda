@@ -11,16 +11,16 @@ export const SHOWN_DAYS = 14;
 /** お知らせタブに出すか。何日も続く予定は初日で決める（決める目安も初日から数えるため） */
 export const isShown = (alert: ConflictAlert, today: DateKey) => (alert.series?.days[0]?.date ?? alert.date) <= addDays(today, SHOWN_DAYS);
 
-export type UpcomingAlerts = { alerts: ConflictAlert[]; actionsOf: Guard['actionsOf'] };
+export type UpcomingAlerts = { alerts: ConflictAlert[]; actionsOf: Guard['actionsOf']; loaded: boolean };
 
 /** 今日から30日間の警告（閉じたものも含む）と、その対処 */
 export function useUpcomingAlerts(k: Karenda, today: DateKey): UpcomingAlerts {
   const last = addDays(today, UPCOMING_DAYS);
   const range = useMemo(() => expandToWeeks(today, last), [today, last]);
-  const events = useEvents(k.calendar, k.access, range.from, range.until, k.manualEvents, k.resumed);
+  const { events, loaded } = useEvents(k.calendar, k.access, range.from, range.until, k.manualEvents, k.resumed);
 
   return useMemo(() => {
     const guard = computeGuard({ starts: k.starts, ends: k.ends, notes: k.notes, settings: k.settings, keywords: k.keywords, events, range, today });
-    return { alerts: guard.alerts.filter((alert) => alert.date >= today && alert.date <= last), actionsOf: guard.actionsOf };
-  }, [k.starts, k.ends, k.notes, k.settings, k.keywords, events, range, today, last]);
+    return { alerts: guard.alerts.filter((alert) => alert.date >= today && alert.date <= last), actionsOf: guard.actionsOf, loaded };
+  }, [k.starts, k.ends, k.notes, k.settings, k.keywords, events, loaded, range, today, last]);
 }

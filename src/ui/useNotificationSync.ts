@@ -15,9 +15,10 @@ export function useNotificationSync(
   actionsOf: Guard['actionsOf'],
   reviews: ReviewTarget[],
   today: DateKey,
+  /** alerts と reviews の予定を読み終えたか */
+  eventsLoaded: boolean,
 ): void {
   const { status, onboarded, access, notifyEnabled, notifyAccess, exactAlarm, notifier, reviewed, deferrals } = k;
-  const ready = status === 'ready' && onboarded && access !== 'checking';
   // 時間帯が変わったら（旅先など）、戻った時にその土地の朝9時で予約し直す
   const [offset, setOffset] = useState(() => new Date().getTimezoneOffset());
   useEffect(() => {
@@ -26,7 +27,9 @@ export function useNotificationSync(
     });
     return () => subscription.remove();
   }, []);
-  const reminders = useEventReminders(k, today);
+  const { reminders, loaded } = useEventReminders(k, today);
+  // 予定を読み終える前に組み直すと、時刻を過ぎてまだ出ていない予約（Android は遅れて出す）が消えて戻らない
+  const ready = status === 'ready' && onboarded && access !== 'checking' && eventsLoaded && loaded;
   // iOS が待たせておける通知は64件までなので、予約する側（notifier）が近い順に64件まで予約する
   const all = notifyEnabled
     ? [
