@@ -42,6 +42,7 @@ export function ManualEventForm({
   const [end, setEnd] = useState(11 * 60);
   const close = () => {
     setTitle('');
+    setWeight(null);
     setPicked(null);
     setTimed(false);
     setOpen(false);
@@ -102,6 +103,9 @@ export function ManualEventForm({
         <>
           <TimeField label="開始" minutes={start} onChange={changeStart} />
           <TimeField label="終了" minutes={end} onChange={setEnd} />
+          {end <= start && (
+            <Text style={[styles.reviewHelp, { color: colors.danger }]}>終了が開始より後ではないので、開始の時刻だけを残します。</Text>
+          )}
         </>
       )}
       <Text style={[styles.detailText, { color: colors.text }]}>色</Text>
