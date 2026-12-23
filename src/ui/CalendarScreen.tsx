@@ -74,7 +74,7 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
   }
 
   const grid = useMemo(() => monthGrid(year, month), [year, month]);
-  const events = useEvents(k.calendar, k.access, grid.from, grid.until, k.manualEvents, k.resumed);
+  const { events } = useEvents(k.calendar, k.access, grid.from, grid.until, k.manualEvents, k.resumed);
 
   const computed = useMemo(
     () =>
