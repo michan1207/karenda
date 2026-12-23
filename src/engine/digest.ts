@@ -1,5 +1,6 @@
 import type { ConflictAlert } from './conflicts';
 import { ConflictStatus, statusOfEvent } from './conflictState';
+import type { DateKey } from './date';
 
 /** カレンダーのいちばん上に出す、その月の要注意のまとめ */
 export type MonthlyDigest = {
@@ -12,7 +13,8 @@ export type MonthlyDigest = {
   isEmpty: boolean;
 };
 
-export function monthlyDigest(alerts: ConflictAlert[], month: string, statuses: Map<string, ConflictStatus>): MonthlyDigest {
+/** 過ぎた予定はお知らせの画面に出ず確認できないので、未確認の数には入れない */
+export function monthlyDigest(alerts: ConflictAlert[], month: string, statuses: Map<string, ConflictStatus>, today: DateKey): MonthlyDigest {
   const stateOf = (alert: ConflictAlert) => statusOfEvent(statuses, alert.event).state;
   const conflicts = alerts
     .filter((alert) => alert.date.startsWith(`${month}-`) && stateOf(alert) !== 'resolved')
@@ -21,7 +23,7 @@ export function monthlyDigest(alerts: ConflictAlert[], month: string, statuses: 
     month,
     conflicts,
     topThree: conflicts.slice(0, 3),
-    unreviewedCount: conflicts.filter((alert) => stateOf(alert) === 'unreviewed').length,
+    unreviewedCount: conflicts.filter((alert) => alert.date >= today && stateOf(alert) === 'unreviewed').length,
     isEmpty: conflicts.length === 0,
   };
 }
