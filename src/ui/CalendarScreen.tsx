@@ -123,7 +123,7 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
   const scroll = useRef<ScrollViewInstance>(null);
 
   return (
-    <ScrollView ref={scroll} contentContainerStyle={styles.content}>
+    <ScrollView ref={scroll} contentContainerStyle={styles.content} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
       <Decorations />
       <View style={styles.header}>
         <Pressable

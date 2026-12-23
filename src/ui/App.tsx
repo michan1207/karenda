@@ -1,7 +1,7 @@
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -146,7 +146,10 @@ export function Main({
           />
         </View>
       )}
-      <View style={styles.column}>{body}</View>
+      {/* Android は画面の端まで描くので、キーボードの分を自分で空けないと入力欄が隠れる。iPhone は各画面の ScrollView がよける */}
+      <KeyboardAvoidingView behavior="padding" enabled={Platform.OS === 'android'} style={styles.column}>
+        {body}
+      </KeyboardAvoidingView>
       {covered && k.lockEnabled && <View testID="cover" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} />}
       <StatusBar style="auto" />
     </SafeAreaView>
