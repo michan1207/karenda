@@ -51,15 +51,27 @@ type Props = { k: Karenda; today: DateKey; reviews: ReviewTarget[]; openAlerts: 
 // 隠すモードでは、生理に関わる色・言葉・印を何も出さず、予定だけのカレンダーにする
 const HIDDEN: Guard = { prediction: null, zones: new Map(), alerts: [], actionsOf: () => [] };
 
+const monthOf = (day: DateKey) => {
+  const date = fromDateKey(day);
+  return { year: date.getFullYear(), month: date.getMonth() + 1 };
+};
+
 const MEDICINES: MedicineMark[] = ['pill', 'shift'];
 
 export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
   const colors = useColors();
-  const [{ year, month }, setMonth] = useState(() => {
-    const date = fromDateKey(today);
-    return { year: date.getFullYear(), month: date.getMonth() + 1 };
-  });
+  const [{ year, month }, setMonth] = useState(() => monthOf(today));
   const [selected, setSelected] = useState<DateKey>(today);
+  const showToday = () => {
+    setSelected(today);
+    setMonth(monthOf(today));
+  };
+  // 開いたまま日をまたいだ時、前の「今日」を選んだままなら新しい今日へ移る（昨日の日付で記録しないように）
+  const [lastToday, setLastToday] = useState(today);
+  if (lastToday !== today) {
+    setLastToday(today);
+    if (selected === lastToday) showToday();
+  }
 
   const grid = useMemo(() => monthGrid(year, month), [year, month]);
   const events = useEvents(k.calendar, k.access, grid.from, grid.until, k.manualEvents, k.resumed);
@@ -167,7 +179,7 @@ export function CalendarScreen({ k, today, reviews, openAlerts }: Props) {
         <Button
           label="今日、生理がきた"
           onPress={() => {
-            setSelected(today);
+            showToday();
             void k.addStart(today);
           }}
         />
