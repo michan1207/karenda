@@ -89,6 +89,7 @@ export function fakeNotifier(granted = true, exact: boolean | null = null) {
 
 /** アプリの状態が変わった時の動き。AppState は jest の偽物なので、外されていない受け取り口を直接呼ぶ */
 export async function sendAppState(state: 'active' | 'inactive' | 'background') {
+  AppState.currentState = state;
   const { calls, results } = jest.mocked(AppState.addEventListener).mock;
   const handlers = calls.filter((_, i) => !results[i].value.remove.mock.calls.length).map(([, handler]) => handler);
   await act(async () => {
@@ -146,6 +147,7 @@ export async function setup({
   lock?: boolean;
   prepare?: (db: Database) => Promise<void>;
 } = {}) {
+  AppState.currentState = 'active';
   const db: Database = createTestDatabase();
   await migrate(db);
   if (onboarded) await setOnboarded(db);

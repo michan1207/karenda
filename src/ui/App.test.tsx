@@ -116,6 +116,22 @@ describe('app lock', () => {
     expect(await screen.findByText('2026年10月')).toBeTruthy();
   });
 
+  // Android は裏で本人確認を始めると結果が返らず、そのあと「ロックを解除」を押しても何も出なくなる
+  it('never asks while in the background, even the first time after the lock is turned on', async () => {
+    const authenticator = fakeAuthenticator();
+    await setup({ authenticator });
+    await fireEvent.press(await screen.findByText('設定'));
+    await fireEvent(screen.getByLabelText('Face IDでロックする'), 'valueChange', true);
+    await waitFor(() => expect(authenticator.coverInSwitcher).toHaveBeenLastCalledWith(true));
+    expect(authenticator.authenticate).toHaveBeenCalledTimes(1);
+    await sendAppState('background');
+    expect(await screen.findByText('ロックしています')).toBeTruthy();
+    expect(authenticator.authenticate).toHaveBeenCalledTimes(1);
+    await sendAppState('active');
+    expect(authenticator.authenticate).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(screen.queryByText('ロックしています')).toBeNull());
+  });
+
   it('locks again when the app goes to the background, and asks when it comes back', async () => {
     const authenticator = fakeAuthenticator(true, [true, false]);
     await setup({ lock: true, authenticator });
