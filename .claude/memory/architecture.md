@@ -47,6 +47,7 @@
 - `Authenticator`（isAvailable=Face ID かパスコードがある / authenticate=Face ID、だめならパスコード）。settings の `lock`
 - `useKarenda`: 開いた時に一度だけ本人確認を出す。background に入ったら鍵をかけ、active に戻ったら出す（Face ID の画面は inactive だけなので繰り返さない）。パスコードが外された iPhone では締め出さずに開ける
 - Face ID の説明文は app.json の expo-local-authentication プラグイン（新しいビルドで反映）。Expo Go ではパスコードになることがある
+- 2026-12-23 ロック中も中の画面は作り直さず、隠して残す（`display: 'none'`）。作り直すと、書きかけの入力や選んだバックアップのファイルが消える（Android はファイルを選ぶ画面に移るだけで background になりロックがかかる）
 
 ## カレンダー（expo-calendar）
 - Expo Go では新APIが使えないので `expo-calendar/legacy` の読み取り関数だけ使う（`calendar.ts`）

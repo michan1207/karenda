@@ -127,6 +127,19 @@ describe('app lock', () => {
     expect(screen.getByText('ロックしています')).toBeTruthy();
   });
 
+  // Android はバックアップのファイルを選ぶ画面に移る間もロックがかかる
+  it('keeps the screen behind the lock as it was, without showing it', async () => {
+    await setup({ lock: true });
+    await fireEvent.press(await screen.findByText('設定'));
+    await fireEvent.press(screen.getByText('暗号化して書き出す'));
+    await fireEvent.changeText(screen.getByLabelText('パスワード'), 'pass-1234');
+    await sendAppState('background');
+    expect(await screen.findByText('ロックしています')).toBeTruthy();
+    expect(screen.queryByLabelText('パスワード')).toBeNull();
+    await sendAppState('active');
+    expect((await screen.findByLabelText('パスワード')).props.value).toBe('pass-1234');
+  });
+
   it('covers the screen in the app switcher only while the lock is on', async () => {
     const authenticator = fakeAuthenticator();
     await setup({ lock: true, authenticator });

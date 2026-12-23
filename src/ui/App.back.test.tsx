@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { BackHandler } from 'react-native';
 
-import { fakeCalendar, setup } from './testApp';
+import { fakeCalendar, sendAppState, setup } from './testApp';
 
 // Jest は iPhone 扱いで BackHandler が何もしないので、Android と同じく後から足したものを先に呼ぶ偽物を使う
 let handlers: (() => boolean | null | undefined)[] = [];
@@ -44,6 +44,19 @@ describe('Android back button', () => {
     await pressBack();
     expect(screen.queryByLabelText('10月14日（水）に入れる予定の名前')).toBeNull();
     expect(screen.getByText('この日に予定を入れる')).toBeTruthy();
+  });
+
+  it('leaves the app from the lock screen, and keeps the form behind it', async () => {
+    const exit = jest.spyOn(BackHandler, 'exitApp').mockImplementation(() => {});
+    await setup({ calendar: fakeCalendar(false), lock: true });
+    await fireEvent.press(await screen.findByLabelText('10月14日（水）'));
+    await fireEvent.press(screen.getByText('この日に予定を入れる'));
+    await fireEvent.changeText(screen.getByLabelText('10月14日（水）に入れる予定の名前'), '歯医者');
+    await sendAppState('background');
+    await pressBack();
+    expect(exit).toHaveBeenCalledTimes(1);
+    await sendAppState('active');
+    expect((await screen.findByLabelText('10月14日（水）に入れる予定の名前')).props.value).toBe('歯医者');
   });
 
   it('closes the backup screen before leaving settings', async () => {

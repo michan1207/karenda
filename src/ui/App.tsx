@@ -95,6 +95,7 @@ export function Main({
   const reviewTargets = useReviewTargets(k, day);
   useNotificationSync(k, unreviewed, next.actionsOf, reviewTargets, day);
 
+  const locked = k.status === 'ready' && k.locked;
   let body;
   if (k.status === 'loading') {
     body = <ActivityIndicator style={styles.center} color={colors.accent} />;
@@ -104,8 +105,6 @@ export function Main({
         <Notice text="データを読み込めませんでした。アプリを開き直してください。" />
       </View>
     );
-  } else if (k.locked) {
-    body = <LockScreen onUnlock={k.unlock} />;
   } else if (!k.onboarded) {
     body = <OnboardingScreen k={k} today={day} />;
   } else {
@@ -148,7 +147,9 @@ export function Main({
       )}
       {/* Android は画面の端まで描くので、キーボードの分を自分で空けないと入力欄が隠れる。iPhone は各画面の ScrollView がよける */}
       <KeyboardAvoidingView behavior="padding" enabled={Platform.OS === 'android'} style={styles.column}>
-        {body}
+        {locked && <LockScreen onUnlock={k.unlock} />}
+        {/* ロック中も中の画面は隠して残す。作り直すと、書きかけの予定や選んだバックアップのファイルが消える（Android はファイルを選ぶ間もロックがかかる） */}
+        <View style={locked ? styles.hidden : styles.flex}>{body}</View>
       </KeyboardAvoidingView>
       {covered && k.lockEnabled && <View testID="cover" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} />}
       <StatusBar style="auto" />
@@ -185,6 +186,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   // phone width in portrait; in landscape the calendar and text stay this size, centred
   column: { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  hidden: { display: 'none' },
   center: { flex: 1 },
   padded: { padding: 16 },
   tabs: { flexDirection: 'row', paddingVertical: 8, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
