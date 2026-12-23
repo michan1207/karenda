@@ -41,7 +41,8 @@ const DECIDE_WORDS = { moveable: '決めれば', mitigable: '準備を始めれ�
 
 /** 判断期限と具体策の1文。動かせない予定には別の日を勧めない。通知が届く日にもう過ぎている別の日も勧めない */
 function decisionText(alert: ConflictAlert, day: DateKey, actions: Action[]): string {
-  const deadline = actions.find((action) => action.kind === 'deadline')?.resolveBy ?? addDays(alert.event.start, -1);
+  const due = actions.find((action) => action.kind === 'deadline');
+  const deadline = due?.resolveBy ?? addDays(alert.event.start, -1);
   const [alt] = actions.flatMap((action) => (action.kind === 'suggestAltDate' && action.date > day ? [action.date] : []));
   const steps = [
     ...(alt && alert.impact !== 'fixed' ? [`${monthDay(alt)}に変える`] : alert.impact === 'moveable' ? ['別の日に変える'] : []),
@@ -50,7 +51,7 @@ function decisionText(alert: ConflictAlert, day: DateKey, actions: Action[]): st
   if (steps.length === 0) steps.push('前後の予定をゆるめにする');
   if (day > deadline) return `決める目安の${monthDay(deadline)}は過ぎました。いまからでも：${steps.join('／')}`;
   const when = day === deadline ? '今日中に' : `${monthDay(deadline)}までに`;
-  return `${when}${DECIDE_WORDS[alert.impact]}間に合います（${steps.join('／')}）`;
+  return `${when}${DECIDE_WORDS[due?.finish ? 'fixed' : alert.impact]}間に合います（${steps.join('／')}）`;
 }
 
 /** 優先の高い順に違う日を3つまで。過ぎた日も数えるので、日がたっても選ぶ日は入れ替わらない */

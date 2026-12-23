@@ -6,8 +6,8 @@ describe('notifications', () => {
   it('schedules reminders before clashing events', async () => {
     const { notifier } = await setup();
     await screen.findByText('お知らせ（1）');
-    // 10-27の出張（A）は7日前が過ぎているので3日前の今日だけ、11-20のプレゼン（A）は7日前の11-13と3日前の11-17
-    expect(lastPlanDates(notifier)).toEqual(['2026-10-24', '2026-11-13', '2026-11-17']);
+    // 10-27の出張（A）は7日前が過ぎているので3日前の今日だけ、11-20のプレゼン（A）は7日前の11-13、準備を終える期限（PMSの前日）の11-14、3日前の11-17
+    expect(lastPlanDates(notifier)).toEqual(['2026-10-24', '2026-11-13', '2026-11-14', '2026-11-17']);
   });
 
   it('tells the day\u2019s timed events in the morning, for the next 7 days', async () => {
@@ -52,7 +52,7 @@ describe('notifications', () => {
     await fireEvent.press(await screen.findByText('お知らせ（1）'));
     await fireEvent.press(screen.getAllByText('確認した')[0]);
     await screen.findByText('お知らせ');
-    expect(lastPlanDates(notifier)).toEqual(['2026-11-13', '2026-11-17']);
+    expect(lastPlanDates(notifier)).toEqual(['2026-11-13', '2026-11-14', '2026-11-17']);
   });
 
   it('writes the decision deadline and a concrete step, with buttons for the event', async () => {

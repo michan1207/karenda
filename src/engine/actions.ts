@@ -6,7 +6,8 @@ import { AFTER_PERIOD_DAYS, DateRange, inPeriod, phaseOn, ZoneMap } from './zone
 /** ぶつかりへの対処。画面のカードと、あとで通知に使う */
 export type Action =
   | { kind: 'suggestAltDate'; date: DateKey; score: number }
-  | { kind: 'deadline'; resolveBy: DateKey; text: string }
+  /** finish: PMSの時期の前日が期限で、準備を「始める日」ではなく「終える日」 */
+  | { kind: 'deadline'; resolveBy: DateKey; text: string; finish?: true }
   | { kind: 'prepTask'; text: string; done: boolean }
   | { kind: 'declineTemplate'; text: string };
 
@@ -44,16 +45,23 @@ function seriesTask(alert: ConflictAlert): string | null {
   return `いちばんきついのは${index + 1}日目。予定は${before}に寄せて、${index + 1}日目は移動や予定を少なめに`;
 }
 
-function prepTasks(alert: ConflictAlert, zones: ZoneMap, today: DateKey): string[] {
+/** PMSの時期の予定は、その前の日までに準備を終える */
+function prepByOf(alert: ConflictAlert, zones: ZoneMap): DateKey | null {
   const phase = phaseOn(alert.date, zones);
-  // PMSの時期に入ってからは、過ぎた日を準備の目安にしない
-  const prepBy = phase.kind === 'pms' ? addDays(phase.windowStart, -1) : null;
+  return phase.kind === 'pms' ? addDays(phase.windowStart, -1) : null;
+}
+
+function prepTasks(alert: ConflictAlert, zones: ZoneMap, today: DateKey, inDeadline: boolean): string[] {
+  const phase = phaseOn(alert.date, zones);
+  const prepBy = prepByOf(alert, zones);
   const tasks: string[] = [];
   const series = seriesTask(alert);
   if (series) tasks.push(series);
   if (alert.reasons.includes('allDayMobility')) tasks.push('移動の時間にゆとりを持たせる');
-  if (prepBy && prepBy >= today) tasks.push(`準備を${monthDay(prepBy)}までに終わらせる`);
-  else if (inPeriod(phase)) tasks.push('鎮痛剤や着替えを用意しておく');
+  // PMSの時期に入ってからは、過ぎた日を準備の目安にしない
+  if (prepBy && prepBy >= today) {
+    if (!inDeadline) tasks.push(`準備を${monthDay(prepBy)}までに終わらせる`);
+  } else if (inPeriod(phase)) tasks.push('鎮痛剤や着替えを用意しておく');
   else tasks.push('前後の予定をゆるめにする');
   tasks.push('前の日は早めに休む');
   return tasks;
@@ -102,9 +110,16 @@ export function planActions({
   }
 
   // 何日も続く予定は、いちばんきつい日ではなく初日までに決めないと間に合わない
-  const resolveBy = addDays(event.start, -leadDays(event.title));
-  actions.push({ kind: 'deadline', resolveBy, text: DEADLINE_TEXT[alert.impact](monthDay(resolveBy)) });
-  for (const text of prepTasks(alert, zones, today)) actions.push({ kind: 'prepTask', text, done: false });
+  const leadBy = addDays(event.start, -leadDays(event.title));
+  const prepBy = prepByOf(alert, zones);
+  // 「25日までに準備を始める」と「24日までに終わらせる」が並ばないよう、PMSの前日が先なら期限を1つにまとめる
+  const finish = alert.impact !== 'moveable' && prepBy !== null && prepBy <= leadBy;
+  actions.push(
+    finish
+      ? { kind: 'deadline', resolveBy: prepBy, text: DEADLINE_TEXT.fixed(monthDay(prepBy)), finish }
+      : { kind: 'deadline', resolveBy: leadBy, text: DEADLINE_TEXT[alert.impact](monthDay(leadBy)) },
+  );
+  for (const text of prepTasks(alert, zones, today, finish)) actions.push({ kind: 'prepTask', text, done: false });
 
   if (alert.impact !== 'fixed') {
     // 相手に送る文なので、体調や生理のことは書かない

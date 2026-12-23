@@ -117,8 +117,19 @@ describe('planActions', () => {
     });
   });
 
+  it('gives one preparation date when the PMS days start before the usual deadline', () => {
+    // 出張は3日前（10/19）が目安だが、10/18 からPMSの時期。「19日までに始める」と「17日までに終える」を並べない
+    const { alert, actions } = actionsFor(ev('大阪出張', '2026-10-22'));
+    expect(alert.impact).toBe('mitigable');
+    expect(actions.filter((a) => a.kind === 'deadline')).toEqual([
+      { kind: 'deadline', resolveBy: '2026-10-17', text: '10月17日までに準備を終えておくと安心です', finish: true },
+    ]);
+    expect(actions.some((a) => a.kind === 'prepTask' && a.text.includes('までに終わらせる'))).toBe(false);
+  });
+
   it('suggests finishing preparation before the PMS days', () => {
-    const { actions } = actionsFor(ev('プレゼン', '2026-10-22'));
+    // 日程を決める日と準備を終える日は別の話なので、動かせる予定には両方出す
+    const { actions } = actionsFor(ev('家族旅行', '2026-10-22'));
     expect(actions).toContainEqual({ kind: 'prepTask', text: '準備を10月17日までに終わらせる', done: false });
     // PMSの時期に入ってからは、過ぎた日を目安にしない
     const late = actionsFor(ev('プレゼン', '2026-10-22'), '2026-10-19').actions;
