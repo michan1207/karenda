@@ -3,7 +3,7 @@
     "name": "Cocomia",
     "slug": "karenda",
     "owner": "cocomia",
-    "version": "1.0.11",
+    "version": "1.0.12",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
