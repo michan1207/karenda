@@ -93,6 +93,8 @@ export function nextPmsEstimate(current: PmsEstimate, answers: ReviewAnswer[], s
   const daysBefore = learned ?? DEFAULT_PMS.daysBefore;
   const source = learned === null ? 'default' : 'auto';
   if (daysBefore === current.daysBefore) return { ...current, source, observations };
+  // default なのに7日前でないのは、手動から自動へ戻した直後だけ。自分で戻したので、今の帯にもすぐ使う
+  if (current.source === 'default' && current.daysBefore !== DEFAULT_PMS.daysBefore) return { ...DEFAULT_PMS, daysBefore, source, observations };
   return { daysBefore, source, observations, appliedFrom: today, before: current.daysBefore };
 }
 
