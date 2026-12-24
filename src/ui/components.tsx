@@ -1,4 +1,4 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useRef, useState } from 'react';
 import { Image, Platform, Pressable, Text as BaseText, StyleProp, StyleSheet, TextInput, TextInputProps, TextProps, View, ViewStyle } from 'react-native';
 
 import { fonts, radius, useColors } from './theme';
@@ -336,7 +336,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
 export function Stepper({
   label,
   unit,
-  value,
+  value: saved,
   min,
   max,
   onChange,
@@ -346,10 +346,27 @@ export function Stepper({
   value: number;
   min: number;
   max: number;
-  onChange: (value: number) => void;
+  onChange: (value: number) => Promise<void>;
 }) {
   const colors = useColors();
-  const step = (delta: number) => onChange(Math.min(max, Math.max(min, value + delta)));
+  // 保存を待つ間に続けて押された分も数えるよう、押した数字を先に見せる。保存は1つずつで、終わるまでに変わっていたら最後の数字をもう一度保存する
+  const [draft, setDraft] = useState<number | null>(null);
+  const target = useRef<number | null>(null);
+  const value = draft ?? saved;
+  const step = async (delta: number) => {
+    const saving = target.current !== null;
+    let next = Math.min(max, Math.max(min, (target.current ?? saved) + delta));
+    target.current = next;
+    setDraft(next);
+    if (saving) return;
+    await onChange(next);
+    while (target.current !== next) {
+      next = target.current;
+      await onChange(next);
+    }
+    target.current = null;
+    setDraft(null);
+  };
   return (
     // 読み上げでは1つのまとまりにして、今の値を読み、上下のスワイプで増減する
     <View
@@ -358,7 +375,7 @@ export function Stepper({
       accessibilityLabel={label}
       accessibilityValue={{ text: `${value}${unit}` }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={({ nativeEvent }) => step(nativeEvent.actionName === 'increment' ? 1 : -1)}
+      onAccessibilityAction={({ nativeEvent }) => void step(nativeEvent.actionName === 'increment' ? 1 : -1)}
       style={styles.stepRow}
     >
       <Text style={[styles.stepLabel, { color: colors.text }]}>{label}</Text>
@@ -367,7 +384,7 @@ export function Stepper({
           accessibilityRole="button"
           accessibilityLabel={`${label}を減らす`}
           disabled={value <= min}
-          onPress={() => step(-1)}
+          onPress={() => void step(-1)}
           hitSlop={8}
           style={[styles.stepButton, { backgroundColor: value <= min ? colors.disabledSurface : colors.pinkSoft }]}
         >
@@ -381,7 +398,7 @@ export function Stepper({
           accessibilityRole="button"
           accessibilityLabel={`${label}を増やす`}
           disabled={value >= max}
-          onPress={() => step(1)}
+          onPress={() => void step(1)}
           hitSlop={8}
           style={[styles.stepButton, { backgroundColor: value >= max ? colors.disabledSurface : colors.pinkSoft }]}
         >

@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
-import { Chip, Input, Text } from './components';
+import { Chip, Input, Stepper, Text } from './components';
 import { fonts } from './theme';
 
 it('uses the bundled rounded font and picks the bold face for heavy text', async () => {
@@ -39,4 +39,22 @@ it('makes a picked chip bold and pink, and keeps one-tap chips unpicked', async 
   expect(face('選ばない')).toBe(fonts.regular);
   expect(screen.getByRole('button', { name: '選んだ', selected: true })).toBeTruthy();
   expect(screen.getByRole('button', { name: '1回押し' }).props.accessibilityState?.selected).toBeUndefined();
+});
+
+it('counts every fast tap on a stepper while the first one is still being saved', async () => {
+  const saves: { days: number; done: () => void }[] = [];
+  const onChange = (days: number) => new Promise<void>((done) => saves.push({ days, done }));
+  const view = await render(<Stepper label="日数" unit="日前" value={7} min={1} max={14} onChange={onChange} />);
+  const less = screen.getByLabelText('日数を減らす');
+  await fireEvent.press(less);
+  await fireEvent.press(less);
+  await fireEvent.press(less);
+  expect(screen.getByText('4日前')).toBeTruthy();
+  // 保存は1つずつ。前の保存が終わってから、最後の数字だけを保存する
+  expect(saves.map(({ days }) => days)).toEqual([6]);
+  await act(async () => saves[0].done());
+  expect(saves.map(({ days }) => days)).toEqual([6, 4]);
+  await view.rerender(<Stepper label="日数" unit="日前" value={4} min={1} max={14} onChange={onChange} />);
+  await act(async () => saves[1].done());
+  expect(screen.getByText('4日前')).toBeTruthy();
 });
