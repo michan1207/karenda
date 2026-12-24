@@ -333,6 +333,65 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
+export function Stepper({
+  label,
+  unit,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string;
+  unit: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  const colors = useColors();
+  const step = (delta: number) => onChange(Math.min(max, Math.max(min, value + delta)));
+  return (
+    // 読み上げでは1つのまとまりにして、今の値を読み、上下のスワイプで増減する
+    <View
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={label}
+      accessibilityValue={{ text: `${value}${unit}` }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={({ nativeEvent }) => step(nativeEvent.actionName === 'increment' ? 1 : -1)}
+      style={styles.stepRow}
+    >
+      <Text style={[styles.stepLabel, { color: colors.text }]}>{label}</Text>
+      <View style={styles.stepper}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${label}を減らす`}
+          disabled={value <= min}
+          onPress={() => step(-1)}
+          hitSlop={8}
+          style={[styles.stepButton, { backgroundColor: value <= min ? colors.disabledSurface : colors.pinkSoft }]}
+        >
+          <Text style={[styles.stepText, { color: value <= min ? colors.muted : colors.pinkText }]}>－</Text>
+        </Pressable>
+        <Text style={[styles.stepValue, { color: colors.text }]}>
+          {value}
+          {unit}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${label}を増やす`}
+          disabled={value >= max}
+          onPress={() => step(1)}
+          hitSlop={8}
+          style={[styles.stepButton, { backgroundColor: value >= max ? colors.disabledSurface : colors.pinkSoft }]}
+        >
+          <Text style={[styles.stepText, { color: value >= max ? colors.muted : colors.pinkText }]}>＋</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 export const styles = StyleSheet.create({
   card: { borderWidth: 2, borderRadius: radius.card, padding: 16, gap: 10 },
   decorations: { position: 'absolute', top: 0, left: 0, right: 0, height: 90 },
@@ -372,6 +431,12 @@ export const styles = StyleSheet.create({
   chip: { borderWidth: 1.5, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
   chipText: { fontSize: 13 },
   chipSelected: { fontWeight: '700' },
+  stepRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  stepLabel: { fontSize: 15, flexShrink: 1 },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  stepButton: { width: 36, height: 36, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  stepText: { fontSize: 20, fontWeight: '700' },
+  stepValue: { fontSize: 15, minWidth: 48, textAlign: 'center' },
   confirm: { gap: 8 },
   confirmText: { fontSize: 13, lineHeight: 19 },
   input: {

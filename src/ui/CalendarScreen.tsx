@@ -36,7 +36,7 @@ import {
 import { DailyCheckCard, DayCheck } from './DailyCheckCard';
 import { DateField } from './DateField';
 import { DayCell, Legend, MedicineMark } from './DayCell';
-import { AlertMark, Button, Card, Confirm, Decorations, MascotSays, Notice, PillHeading, Ribbon, Text } from './components';
+import { AlertMark, Button, Card, Confirm, Decorations, MascotSays, Notice, PillHeading, Ribbon, Stepper, Text } from './components';
 import { DigestCard } from './DigestCard';
 import { accuracyLine, clashLine, dayTitle, gradeLabel, pmsBasis, predictionLines, riskLabel, shortDate, skippedLine, timeRange, titleOf, WEEKDAYS, zoneLabel } from './format';
 import { ManualEventForm } from './ManualEventForm';
@@ -70,6 +70,8 @@ export function CalendarScreen({ k, today, reviews, upcoming, openAlerts }: Prop
   const colors = useColors();
   const [{ year, month }, setMonth] = useState(() => monthOf(today));
   const [selected, setSelected] = useState<DateKey>(today);
+  // PMSの日数を直している日。日数を減らして選んだ日がPMSから外れても、その日を見ている間は開いたままにする
+  const [pmsEditDay, setPmsEditDay] = useState<DateKey | null>(null);
   const show = (day: DateKey) => {
     setSelected(day);
     setMonth(monthOf(day));
@@ -143,6 +145,10 @@ export function CalendarScreen({ k, today, reviews, upcoming, openAlerts }: Prop
       : k.pms.source === 'manual'
         ? null
         : pmsBasis(k.pms);
+  const changePmsDays = async (pmsDays: number) => {
+    if (k.pms.source !== 'manual') await k.setPmsManual(true);
+    await k.setSettings({ pmsDays });
+  };
   const scroll = useRef<ScrollViewInstance>(null);
   // 日の詳細はカレンダーの下にあるので、上の案内から開いた時はそこまで動かす。月が変わると位置もずれるので、並べ直したあとにもう一度合わせる
   const detailY = useRef(0);
@@ -274,6 +280,27 @@ export function CalendarScreen({ k, today, reviews, upcoming, openAlerts }: Prop
               </Text>
             ))}
           {basis && <Text style={[styles.detailText, { color: colors.muted }]}>{basis}</Text>}
+          {hidden ? null : pmsEditDay === selected ? (
+            <>
+              <Stepper
+                label="PMSの始まり（予定日の何日前から）"
+                unit="日前"
+                value={k.pms.daysBefore}
+                min={1}
+                max={14}
+                onChange={changePmsDays}
+              />
+              <Text style={[styles.detailText, { color: colors.muted }]}>
+                PMSがもっと早く始まる時は＋、遅く始まる時は－を押してください。
+                {k.pms.source === 'manual' && '自分で決めた日数なので、記録がたまっても変わりません。設定の「気をつける時期」で自動に戻せます。'}
+              </Text>
+            </>
+          ) : (
+            selectedZone?.predicted &&
+            selectedZone.zone === 'pms' && (
+              <Button kind="secondary" label="PMSの始まりがずれている時は" onPress={() => setPmsEditDay(selected)} />
+            )
+          )}
           {hidden ? null : isRecorded ? (
             <>
               <Confirm
