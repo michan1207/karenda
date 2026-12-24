@@ -186,6 +186,28 @@ describe('calendar', () => {
     expect(screen.queryByText(/周期分/)).toBeNull();
   });
 
+  it('lets the user move the start of PMS from a PMS day, and keeps the control when the day drops out of PMS', async () => {
+    await setup();
+    // 次の生理は 10/26 ごろ。10/20 は6日前なので、5日前からにするとPMSから外れる
+    await fireEvent.press(await screen.findByLabelText(/^10月20日（火）、PMSの時期（予測）/));
+    await fireEvent.press(screen.getByText('PMSの始まりがずれている時は'));
+    expect(screen.getByText('7日前')).toBeTruthy();
+    expect(screen.queryByText(/自分で決めた日数/)).toBeNull();
+    const less = 'PMSの始まり（予定日の何日前から）を減らす';
+    await fireEvent.press(screen.getByLabelText(less));
+    expect(await screen.findByText('6日前')).toBeTruthy();
+    expect(screen.getByText(/自分で決めた日数は/)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText(less));
+    expect(await screen.findByText('5日前')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText(less));
+    expect(await screen.findByText('4日前')).toBeTruthy();
+    expect(await screen.findByLabelText('10月20日（火）')).toBeTruthy();
+    // 別の日へ移ると閉じる
+    await fireEvent.press(screen.getByLabelText('10月5日（月）'));
+    expect(screen.queryByText('4日前')).toBeNull();
+    expect(screen.queryByText('PMSの始まりがずれている時は')).toBeNull();
+  });
+
   it('keeps quiet about past predictions while there are too few to compare', async () => {
     await setup({ starts: ['2026-09-28'] });
     await fireEvent.press(await screen.findByLabelText(/^10月26日（月）、生理の時期（予測）|^10月26日（月）、生理1日目（予測）/));

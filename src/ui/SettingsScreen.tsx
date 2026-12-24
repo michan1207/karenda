@@ -23,9 +23,9 @@ import {
 import { CALENDAR_NOTE, NOTIFY_HOUR, outboundCount, PRIVACY_FACTS, STORED_DATA } from '../data';
 import { BackupPanel } from './BackupPanel';
 import { PillPanel } from './PillPanel';
-import { BIOMETRIC, Button, Chip, Confirm, Decorations, Input, Notice, PASSCODE, Ribbon, Section, Text } from './components';
+import { BIOMETRIC, Button, Chip, Confirm, Decorations, Input, Notice, PASSCODE, Ribbon, Section, Stepper, Text } from './components';
 import { fullDate, pmsBasis, shortDate, skippedLine } from './format';
-import { radius, useColors } from './theme';
+import { useColors } from './theme';
 import type { Karenda } from './useKarenda';
 
 type Props = { k: Karenda; today: DateKey };
@@ -516,65 +516,6 @@ function latestLine({ predictedStart, actualStart, errorDays }: NonNullable<Accu
 /** 「7日前と3日前」のように、重なる予定の通知が何日前に来るか */
 const leadDays = (grade: keyof typeof LEAD_DAYS) => LEAD_DAYS[grade].map((days) => `${days}日前`).join('と');
 
-function Stepper({
-  label,
-  unit,
-  value,
-  min,
-  max,
-  onChange,
-}: {
-  label: string;
-  unit: string;
-  value: number;
-  min: number;
-  max: number;
-  onChange: (value: number) => void;
-}) {
-  const colors = useColors();
-  const step = (delta: number) => onChange(Math.min(max, Math.max(min, value + delta)));
-  return (
-    // 読み上げでは1つのまとまりにして、今の値を読み、上下のスワイプで増減する
-    <View
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel={label}
-      accessibilityValue={{ text: `${value}${unit}` }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={({ nativeEvent }) => step(nativeEvent.actionName === 'increment' ? 1 : -1)}
-      style={styles.row}
-    >
-      <Text style={[styles.rowLabel, { color: colors.text }]}>{label}</Text>
-      <View style={styles.stepper}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${label}を減らす`}
-          disabled={value <= min}
-          onPress={() => step(-1)}
-          hitSlop={8}
-          style={[styles.stepButton, { backgroundColor: value <= min ? colors.disabledSurface : colors.pinkSoft }]}
-        >
-          <Text style={[styles.stepText, { color: value <= min ? colors.muted : colors.pinkText }]}>－</Text>
-        </Pressable>
-        <Text style={[styles.stepValue, { color: colors.text }]}>
-          {value}
-          {unit}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${label}を増やす`}
-          disabled={value >= max}
-          onPress={() => step(1)}
-          hitSlop={8}
-          style={[styles.stepButton, { backgroundColor: value >= max ? colors.disabledSurface : colors.pinkSoft }]}
-        >
-          <Text style={[styles.stepText, { color: value >= max ? colors.muted : colors.pinkText }]}>＋</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
-}
-
 function KeywordList({
   level,
   label,
@@ -646,10 +587,6 @@ const styles = StyleSheet.create({
   noShrink: { flexShrink: 0 },
   learnedLabel: { flex: 1 },
   remove: { fontSize: 14, fontWeight: '600' },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  stepButton: { width: 36, height: 36, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  stepText: { fontSize: 20, fontWeight: '700' },
-  stepValue: { fontSize: 15, minWidth: 48, textAlign: 'center' },
   keywordBlock: { gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, flexShrink: 1 },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
