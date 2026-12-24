@@ -31,6 +31,7 @@ import type { Karenda } from './useKarenda';
 type Props = { k: Karenda; today: DateKey };
 
 const PRIVACY_POLICY_URL = 'https://michan1207.github.io/karenda/privacy.html';
+const CONTACT_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSe5p2Kb3yIe-o6p5vSq39-Goz4cq98dwWc2D_2gtf-dzJLvMA/viewform';
 
 export function SettingsScreen({ k, today }: Props) {
   const colors = useColors();
@@ -492,6 +493,13 @@ export function SettingsScreen({ k, today }: Props) {
           </Text>
         </Section>
       )}
+
+      <Section title="お問い合わせ">
+        <Text style={[styles.help, { color: colors.muted }]}>
+          使い方の質問・不具合・感想を送れます。スマホのブラウザでフォーム（Googleフォーム）が開きます。名前は聞きません。アプリの中の記録が送られることもありません。
+        </Text>
+        <Button kind="secondary" label="お問い合わせ・感想を送る" onPress={() => Linking.openURL(CONTACT_URL)} />
+      </Section>
 
       <Section title="データ">
         <Text style={[styles.help, { color: colors.muted }]}>データはこの端末の中だけに保存しています。</Text>
