@@ -19,7 +19,8 @@ const STEPS = 5;
 export function OnboardingScreen({ k, today }: { k: Karenda; today: DateKey }) {
   const colors = useColors();
   const [step, setStep] = useState(0);
-  const [day, setDay] = useState(today);
+  // はじめは選ばれていない。今日を入れておくと、選ばずに押した人の予測が狂う
+  const [day, setDay] = useState<DateKey | null>(null);
   // 戻って日付を選び直した時は、前に記録した日を消してから記録する（まちがえた日が残らないように）
   const [recorded, setRecorded] = useState<DateKey | null>(null);
   const next = () => setStep((current) => current + 1);
@@ -62,12 +63,15 @@ export function OnboardingScreen({ k, today }: { k: Karenda; today: DateKey }) {
 
       {step === 2 && (
         <Step title="前回の生理が始まった日は？">
-          <Text style={[styles.body, { color: colors.muted }]}>ここで1回記録してみましょう。あとからカレンダーで直せます。</Text>
+          <Text style={[styles.body, { color: colors.muted }]}>覚えていなければ、だいたいの日で大丈夫です。あとからカレンダーで直せます。</Text>
           <DayPicker day={day} today={today} onChange={setDay} />
-          <Text style={[styles.body, { color: colors.text }]}>選んだ日：{dayTitle(day)}</Text>
+          <Button kind="secondary" label="今日始まった" onPress={() => setDay(today)} />
+          <Text style={[styles.body, { color: colors.text }]}>選んだ日：{day ? dayTitle(day) : 'まだ選んでいません'}</Text>
           <Button
             label="この日を記録する"
+            disabled={!day}
             onPress={async () => {
+              if (!day) return;
               if (recorded && recorded !== day) await k.removeStart(recorded);
               await k.addStart(day);
               setRecorded(day);
@@ -124,11 +128,12 @@ function Step({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** 日付を選ぶ。iPhone はその場に小さなカレンダー、Android は押すと日付のダイアログ。今日より先は選べない */
-function DayPicker({ day, today, onChange }: { day: DateKey; today: DateKey; onChange: (day: DateKey) => void }) {
+function DayPicker({ day, today, onChange }: { day: DateKey | null; today: DateKey; onChange: (day: DateKey) => void }) {
   const colors = useColors();
-  const value = fromDateKey(day);
+  const value = fromDateKey(day ?? today);
   const max = fromDateKey(today);
-  const pick = (date?: Date) => date && onChange(toDateKey(date));
+  // onChange は Android でキャンセルした時にも元の日付で呼ばれるので、選んだ時だけの onValueChange を使う
+  const pick = (_: unknown, date: Date) => onChange(toDateKey(date));
   if (Platform.OS === 'ios') {
     return (
       <DateTimePicker
@@ -138,7 +143,7 @@ function DayPicker({ day, today, onChange }: { day: DateKey; today: DateKey; onC
         value={value}
         maximumDate={max}
         accentColor={colors.pink}
-        onChange={(_, date) => pick(date)}
+        onValueChange={pick}
       />
     );
   }
@@ -146,7 +151,7 @@ function DayPicker({ day, today, onChange }: { day: DateKey; today: DateKey; onC
     <Button
       kind="secondary"
       label="日付を選ぶ"
-      onPress={() => DateTimePickerAndroid.open({ mode: 'date', value, maximumDate: max, onChange: (_, date) => pick(date) })}
+      onPress={() => DateTimePickerAndroid.open({ mode: 'date', value, maximumDate: max, onValueChange: pick })}
     />
   );
 }
