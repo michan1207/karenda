@@ -483,9 +483,20 @@ describe('PMS length', () => {
       daysBefore: 10,
       source: 'auto',
       observations: 6,
-      appliedFrom: '2026-10-20',
-      before: 12,
+      appliedFrom: null,
+      before: null,
     });
+  });
+
+  it('draws the current PMS with the usual 7 days right after switching back, not with the manual length', async () => {
+    await loadState(db);
+    await setPmsManual(db, true);
+    await setZoneSettings(db, { heavyDays: 3, pmsDays: 14 });
+    await loadState(db);
+    await setPmsManual(db, false);
+    const state = await loadState(db);
+    expect(state.pms).toEqual(DEFAULT_PMS);
+    expect(state.settings).toEqual({ heavyDays: 3, pmsDays: 7 });
   });
 
   it('treats a length changed before this version as manual, and resets with delete all', async () => {
