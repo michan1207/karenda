@@ -22,6 +22,12 @@ describe('first run', () => {
     expect(screen.getByText('0件')).toBeTruthy();
     await fireEvent.press(screen.getByText('次へ'));
 
+    // 日付を選ばずに押しても、今日が記録されない
+    expect(screen.getByText('選んだ日：まだ選んでいません')).toBeTruthy();
+    await fireEvent.press(screen.getByText('この日を記録する'));
+    expect(await listPeriodStarts(db)).toEqual([]);
+    await fireEvent.press(screen.getByText('今日始まった'));
+    expect(screen.getByText('選んだ日：10月24日（土）')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('生理が始まった日'), '2026-10-05');
     expect(screen.getByText('選んだ日：10月5日（月）')).toBeTruthy();
     await fireEvent.press(screen.getByText('この日を記録する'));
