@@ -153,6 +153,10 @@ export function CalendarScreen({ k, today, reviews, upcoming, openAlerts }: Prop
   // 日の詳細はカレンダーの下にあるので、上の案内から開いた時はそこまで動かす。月が変わると位置もずれるので、並べ直したあとにもう一度合わせる
   const detailY = useRef(0);
   const toDetail = useRef(false);
+  const openPmsEdit = () => {
+    setPmsEditDay(selected);
+    scroll.current?.scrollTo({ y: detailY.current });
+  };
   const openFirstClash = () => {
     show(upcoming[0].date);
     toDetail.current = true;
@@ -271,16 +275,8 @@ export function CalendarScreen({ k, today, reviews, upcoming, openAlerts }: Prop
       >
         <Card>
           <PillHeading text={dayTitle(selected)} />
-          {!hidden && <ZoneBadge zone={selectedZone} />}
-          {guard.prediction &&
-            selectedZone?.predicted &&
-            predictionLines(guard.prediction, (selectedZone.zone === 'pms' ? comingPeriod : nearestPeriod)(guard.prediction, selected)).map((line, i) => (
-              <Text key={line} style={[styles.detailText, { color: i === 0 ? colors.text : colors.muted }]}>
-                {line}
-              </Text>
-            ))}
-          {basis && <Text style={[styles.detailText, { color: colors.muted }]}>{basis}</Text>}
-          {hidden ? null : pmsEditDay === selected ? (
+          {/* 日数を変えると下の説明が消えたり出たりする。続けて押せるよう、動かない一番上に置く */}
+          {!hidden && pmsEditDay === selected && (
             <>
               <Stepper
                 label="PMSの始まり（予定日の何日前から）"
@@ -292,14 +288,21 @@ export function CalendarScreen({ k, today, reviews, upcoming, openAlerts }: Prop
               />
               <Text style={[styles.detailText, { color: colors.muted }]}>
                 PMSがもっと早く始まる時は＋、遅く始まる時は－を押してください。
-                {k.pms.source === 'manual' && '自分で決めた日数なので、記録がたまっても変わりません。設定の「気をつける時期」で自動に戻せます。'}
+                {k.pms.source === 'manual' && '自分で決めた日数は、記録がたまっても変わりません。設定の「気をつける時期」で自動に戻せます。'}
               </Text>
             </>
-          ) : (
+          )}
+          {!hidden && <ZoneBadge zone={selectedZone} />}
+          {guard.prediction &&
             selectedZone?.predicted &&
-            selectedZone.zone === 'pms' && (
-              <Button kind="secondary" label="PMSの始まりがずれている時は" onPress={() => setPmsEditDay(selected)} />
-            )
+            predictionLines(guard.prediction, (selectedZone.zone === 'pms' ? comingPeriod : nearestPeriod)(guard.prediction, selected)).map((line, i) => (
+              <Text key={line} style={[styles.detailText, { color: i === 0 ? colors.text : colors.muted }]}>
+                {line}
+              </Text>
+            ))}
+          {basis && <Text style={[styles.detailText, { color: colors.muted }]}>{basis}</Text>}
+          {!hidden && pmsEditDay !== selected && selectedZone?.predicted && selectedZone.zone === 'pms' && (
+            <Button kind="secondary" label="PMSの始まりがずれている時は" onPress={openPmsEdit} />
           )}
           {hidden ? null : isRecorded ? (
             <>

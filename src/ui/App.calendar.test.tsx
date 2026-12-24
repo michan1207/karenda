@@ -196,7 +196,7 @@ describe('calendar', () => {
     const less = 'PMSの始まり（予定日の何日前から）を減らす';
     await fireEvent.press(screen.getByLabelText(less));
     expect(await screen.findByText('6日前')).toBeTruthy();
-    expect(screen.getByText(/自分で決めた日数なので/)).toBeTruthy();
+    expect(screen.getByText(/自分で決めた日数は/)).toBeTruthy();
     await fireEvent.press(screen.getByLabelText(less));
     expect(await screen.findByText('5日前')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText(less));
