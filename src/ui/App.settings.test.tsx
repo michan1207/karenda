@@ -121,6 +121,14 @@ describe('settings', () => {
     openURL.mockRestore();
   });
 
+  it('opens the contact form in the browser', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+    await openSettings();
+    await fireEvent.press(screen.getByText('お問い合わせ・感想を送る'));
+    expect(openURL).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/docs\.google\.com\/forms\/d\/e\/[\w-]+\/viewform$/));
+    openURL.mockRestore();
+  });
+
   it('says there is not enough data yet instead of showing numbers', async () => {
     await openSettings({ starts: ['2026-08-24'] });
     expect(screen.getByText(/まだ比べられる回数が足りません（今は0回）/)).toBeTruthy();
