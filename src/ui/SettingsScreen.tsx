@@ -25,7 +25,7 @@ import { BackupPanel } from './BackupPanel';
 import { PillPanel } from './PillPanel';
 import { BIOMETRIC, Button, Chip, Confirm, Decorations, Input, Notice, PASSCODE, Ribbon, Section, Stepper, Text } from './components';
 import { fullDate, pmsBasis, shortDate, skippedLine } from './format';
-import { radius, useColors } from './theme';
+import { useColors } from './theme';
 import type { Karenda } from './useKarenda';
 
 type Props = { k: Karenda; today: DateKey };
